@@ -32,9 +32,11 @@ canvas{display:block;width:100%;height:100%}
 .item .d{font-size:11px;color:#8a7e60;margin-top:2px;font-style:italic}
 .item button{padding:7px 14px;border-radius:5px;border:1px solid #5a4620;font-weight:600;font-size:12px;color:#1a1408;background:linear-gradient(#e8c060,#a07a20);cursor:pointer}
 .item button:disabled{background:linear-gradient(#2a2418,#1a160e);color:#5a5238;border-color:#332a18}
+.item button.eq{background:linear-gradient(#6a7a5a,#3a4a2a);color:#d8e8c0;border-color:#5a6a3a}
 .stat-row{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px dashed rgba(120,100,60,.25)}
 .stat-row span:first-child{color:#9a8e70}
 .stat-row span:last-child{color:#e8c060;font-weight:700}
+.section-title{font-size:12px;font-weight:700;color:#a89860;margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -42,7 +44,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="topbar"><div id="gold">0 <small>золота</small></div><div id="info">Волна 1<br>Тёмный лес</div></div>
 <div id="stage"><canvas id="c"></canvas></div>
 <div id="bottombar">
-<div class="navbtn" id="btnUpgrades">Улучшения</div>
+<div class="navbtn" id="btnTalents">Таланты</div>
 <div class="navbtn" id="btnShop">Лавка</div>
 <div class="navbtn" id="btnDaily">Бонус</div>
 <div class="navbtn" id="btnStats">Статы</div>
@@ -51,7 +53,7 @@ canvas{display:block;width:100%;height:100%}
 <div id="menu"><div id="menuPanel">
 <div id="menuHeader"><div id="menuTitle">Меню</div><div id="menuClose">×</div></div>
 <div id="menuTabs">
-<div class="tab" data-tab="upgrades">Улучшения</div>
+<div class="tab" data-tab="talents">Таланты</div>
 <div class="tab" data-tab="shop">Лавка</div>
 <div class="tab" data-tab="daily">Бонус</div>
 <div class="tab" data-tab="stats">Статы</div>
@@ -65,13 +67,29 @@ canvas{display:block;width:100%;height:100%}
 var tg=(window.Telegram&&window.Telegram.WebApp)?window.Telegram.WebApp:null;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 
-var BASE_DMG=5,BASE_SPD=1.2,BASE_HP=100,SPD_STEP=0.15,HP_STEP=25;
+var BASE_DMG=5,BASE_HP=100,HP_STEP=25,AGI_STEP=0.02,AGI_MAX=0.5;
 var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
-var SAVE_KEY='otecgames_strannik_v6';
+var SAVE_KEY='otecgames_strannik_v10';
 
-var state={gold:0,dmgLvl:1,spdLvl:1,hpLvl:1,wave:1,kills:0,
-  heroHp:BASE_HP,maxHp:BASE_HP,lastDaily:'',streak:0,potions:0,boostUntil:0};
+var WEAPONS=[
+ {name:'Деревянный меч',dmg:1,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26},
+ {name:'Железный меч',dmg:2,speed:1.4,color:'#4a4a5a',blade:'#dfe4f0',len:30},
+ {name:'Стальной клинок',dmg:4,speed:1.6,color:'#3a4a6a',blade:'#a0c0ff',len:34},
+ {name:'Рунический клинок',dmg:8,speed:1.9,color:'#5a2a6a',blade:'#ff80ff',len:38},
+ {name:'Пламенный меч',dmg:16,speed:2.2,color:'#7a2a1a',blade:'#ffcc66',len:42}
+];
+var ARMORS=[
+ {name:'Лёгкая куртка',hp:1,color:'#2e3a5e',trim:'#3e4a6e'},
+ {name:'Кожаная броня',hp:2,color:'#4a3a2a',trim:'#6a5a3a'},
+ {name:'Железная броня',hp:4,color:'#3a4a5a',trim:'#5a6a7a'},
+ {name:'Стальная броня',hp:8,color:'#2a3a4a',trim:'#4a6a8a'},
+ {name:'Доспехи героя',hp:16,color:'#1a1a2e',trim:'#e8c060'}
+];
+
+var state={gold:0,dmgLvl:1,hpLvl:1,agiLvl:1,wave:1,kills:0,
+  heroHp:BASE_HP,maxHp:BASE_HP,lastDaily:'',streak:0,potions:0,boostUntil:0,
+  weaponLvl:0,armorLvl:0};
 
 var LOCATIONS=[
  {name:'Тёмный лес',skyTop:'#121a12',skyBot:'#1a2a1a',ground:'#0e1410',accent:'#3a6a3a',m:{body:'#4a6a32',horn:'#22301a',eye:'#ffcc33',size:16}},
@@ -94,11 +112,16 @@ var monsters=[],goldP=[],texts=[],groupSpawned=false;
 var waveTransition=false;
 var heroHpShown=BASE_HP;
 
+function weapon(){return WEAPONS[Math.min(state.weaponLvl,WEAPONS.length-1)]}
+function armor(){return ARMORS[Math.min(state.armorLvl,ARMORS.length-1)]}
+
 function heroStats(){
+  var w=weapon(),a=armor();
   return {
-    dmg: Math.floor(BASE_DMG * Math.pow(1.12, state.dmgLvl-1)),
-    speed: BASE_SPD * (1 + (state.spdLvl-1)*SPD_STEP),
-    maxHp: Math.floor(BASE_HP + (state.hpLvl-1)*HP_STEP)
+    dmg: Math.floor(BASE_DMG * Math.pow(1.12, state.dmgLvl-1) * w.dmg),
+    speed: w.speed,
+    maxHp: Math.floor((BASE_HP + (state.hpLvl-1)*HP_STEP) * a.hp),
+    dodge: Math.min(AGI_MAX, (state.agiLvl-1)*AGI_STEP)
   };
 }
 function monStats(){
@@ -138,7 +161,7 @@ function update(dt){
   if(hero.hitFlash>0)hero.hitFlash-=dt;
 
   if(waveTransition){
-    hero.x += (h.speed*dt*60 + 400*dt);
+    hero.x += (120 + 400*dt);
     if(hero.x > W + 60){
       waveTransition=false;
       state.wave++;
@@ -160,11 +183,11 @@ function update(dt){
       var stopDist=nearestNow.isBoss?60:48;
       var dx=nearestNow.x-hero.x;
       if(dx>stopDist){
-        hero.x+=h.speed*dt*60;
+        hero.x+=120*dt;
         if(hero.x>nearestNow.x-stopDist)hero.x=nearestNow.x-stopDist;
       }
     }else{
-      if(hero.x>0)hero.x=Math.max(0,hero.x-h.speed*dt*60);
+      if(hero.x>0)hero.x=Math.max(0,hero.x-120*dt);
     }
   }
 
@@ -181,8 +204,14 @@ function update(dt){
       m.atkTimer-=dt;
       if(m.atkTimer<=0){
         m.atkTimer=1.0;
-        state.heroHp-=m.dmg;hero.hitFlash=0.15;
-        texts.push({x:hero.x,y:hero.y-60,text:'-'+m.dmg,life:0.6,color:'#ff5555'});
+        // Уклонение
+        if(Math.random() < h.dodge){
+          texts.push({x:hero.x,y:hero.y-60,text:'Уклонение',life:0.6,color:'#88ddff'});
+          hero.hitFlash=0.05;
+        }else{
+          state.heroHp-=m.dmg;hero.hitFlash=0.15;
+          texts.push({x:hero.x,y:hero.y-60,text:'-'+m.dmg,life:0.6,color:'#ff5555'});
+        }
         if(state.heroHp<=0){
           state.heroHp=state.maxHp;
           hero.x=0;hero.targetX=0;
@@ -252,14 +281,18 @@ function drawBg(){
 
 function drawHero(){
   var x=hero.x,y=hero.y,sw=hero.swing>0?Math.sin((1-hero.swing/0.18)*Math.PI):0;
+  var w=weapon(),a=armor();
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,4,22,6,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=hero.hitFlash>0?'#ff8888':'#2e3a5e';ctx.beginPath();ctx.moveTo(-14,-34);ctx.quadraticCurveTo(-22,-10,-16,2);ctx.lineTo(12,2);ctx.quadraticCurveTo(18,-12,12,-34);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#3e4a6e';rr(-10,-38,20,26,4);ctx.fill();
+  ctx.fillStyle=hero.hitFlash>0?'#ff8888':a.color;ctx.beginPath();ctx.moveTo(-14,-34);ctx.quadraticCurveTo(-22,-10,-16,2);ctx.lineTo(12,2);ctx.quadraticCurveTo(18,-12,12,-34);ctx.closePath();ctx.fill();
+  ctx.fillStyle=a.trim;rr(-10,-38,20,26,4);ctx.fill();
   ctx.fillStyle='#d8b890';ctx.beginPath();ctx.arc(0,-48,10,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#232a4a';ctx.beginPath();ctx.arc(0,-50,11,Math.PI,Math.PI*2);ctx.fill();
   ctx.strokeStyle='#20263e';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,-14);ctx.lineTo(-6,2);ctx.stroke();ctx.beginPath();ctx.moveTo(5,-14);ctx.lineTo(6,2);ctx.stroke();
-  ctx.save();ctx.translate(10,-30);ctx.rotate(-0.5+sw*1.4);ctx.strokeStyle='#cfd4e0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(26,-8);ctx.stroke();ctx.strokeStyle='#7a5a2a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-2,2);ctx.lineTo(2,-2);ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(10,-30);ctx.rotate(-0.5+sw*1.4);
+  ctx.strokeStyle=w.blade;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w.len,-8);ctx.stroke();
+  ctx.strokeStyle=w.color;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-2,2);ctx.lineTo(2,-2);ctx.stroke();
+  ctx.restore();
   var bw=44,ra=Math.max(0,heroHpShown/state.maxHp);
   ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(-bw/2,-72,bw,6);
   ctx.fillStyle='#c03030';ctx.fillRect(-bw/2,-72,bw*ra,6);
@@ -297,8 +330,10 @@ function render(){
 
 var goldEl=document.getElementById('gold'),infoEl=document.getElementById('info');
 function dmgCost(){return Math.floor(10*Math.pow(1.45,state.dmgLvl-1))}
-function spdCost(){return Math.floor(15*Math.pow(1.55,state.spdLvl-1))}
 function hpCost(){return Math.floor(20*Math.pow(1.6,state.hpLvl-1))}
+function agiCost(){return Math.floor(25*Math.pow(1.7,state.agiLvl-1))}
+function weaponCost(){return Math.floor(60*Math.pow(2.2,state.weaponLvl))}
+function armorCost(){return Math.floor(80*Math.pow(2.2,state.armorLvl))}
 function fmt(n){if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.floor(n).toString()}
 
 var goldShown=0;
@@ -316,9 +351,9 @@ function updateUI(){
 }
 
 var menu=document.getElementById('menu'),menuTitle=document.getElementById('menuTitle'),menuContent=document.getElementById('menuContent');
-var tabs=document.querySelectorAll('.tab'),currentTab='upgrades';
-function openMenu(t){currentTab=t||'upgrades';menu.classList.add('open');renderMenu()}
-document.getElementById('btnUpgrades').onclick=function(){openMenu('upgrades')};
+var tabs=document.querySelectorAll('.tab'),currentTab='talents';
+function openMenu(t){currentTab=t||'talents';menu.classList.add('open');renderMenu()}
+document.getElementById('btnTalents').onclick=function(){openMenu('talents')};
 document.getElementById('btnShop').onclick=function(){openMenu('shop')};
 document.getElementById('btnDaily').onclick=function(){openMenu('daily')};
 document.getElementById('btnStats').onclick=function(){openMenu('stats')};
@@ -329,27 +364,48 @@ tabs.forEach(function(t){t.onclick=function(){currentTab=t.dataset.tab;renderMen
 function renderMenu(){
   tabs.forEach(function(t){t.classList.toggle('active',t.dataset.tab===currentTab)});
 
-  if(currentTab==='upgrades'){
-    menuTitle.textContent='Улучшения';
+  if(currentTab==='talents'){
+    menuTitle.textContent='Таланты';
+    var hs=heroStats();
     menuContent.innerHTML=
-      '<div class="item"><div><div class="t">Меч (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+heroStats().dmg+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div>'+
-      '<div class="item"><div><div class="t">Скорость (ур. '+state.spdLvl+')</div><div class="d">Ударов/с: '+heroStats().speed.toFixed(2)+'</div></div><button id="mi-spd" '+(state.gold<spdCost()?'disabled':'')+'>'+spdCost()+'</button></div>'+
-      '<div class="item"><div><div class="t">Здоровье (ур. '+state.hpLvl+')</div><div class="d">Макс. HP: '+heroStats().maxHp+'</div></div><button id="mi-hp" '+(state.gold<hpCost()?'disabled':'')+'>'+hpCost()+'</button></div>';
+      '<div class="item"><div><div class="t">Атака (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+hs.dmg+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div>'+
+      '<div class="item"><div><div class="t">Здоровье (ур. '+state.hpLvl+')</div><div class="d">Макс. HP: '+hs.maxHp+'</div></div><button id="mi-hp" '+(state.gold<hpCost()?'disabled':'')+'>'+hpCost()+'</button></div>'+
+      '<div class="item"><div><div class="t">Ловкость (ур. '+state.agiLvl+')</div><div class="d">Уклонение: '+(hs.dodge*100).toFixed(0)+'%</div></div><button id="mi-agi" '+(state.gold<agiCost()?'disabled':'')+'>'+agiCost()+'</button></div>';
     document.getElementById('mi-dmg').onclick=function(){if(state.gold>=dmgCost()){state.gold-=dmgCost();state.dmgLvl++;save();renderMenu();updateUI()}};
-    document.getElementById('mi-spd').onclick=function(){if(state.gold>=spdCost()){state.gold-=spdCost();state.spdLvl++;save();renderMenu();updateUI()}};
     document.getElementById('mi-hp').onclick=function(){if(state.gold>=hpCost()){state.gold-=hpCost();state.hpLvl++;save();renderMenu();updateUI()}};
+    document.getElementById('mi-agi').onclick=function(){if(state.gold>=agiCost()){state.gold-=agiCost();state.agiLvl++;save();renderMenu();updateUI()}};
 
   }else if(currentTab==='shop'){
     menuTitle.textContent='Лавка';
+    var w=weapon(),a=armor();
+    var nextW=WEAPONS[state.weaponLvl+1],nextA=ARMORS[state.armorLvl+1];
     var boostActive=Date.now()<state.boostUntil;
     var boostLeft=boostActive?Math.ceil((state.boostUntil-Date.now())/1000):0;
-    menuContent.innerHTML=
-      '<div class="item"><div><div class="t">Зелье лечения</div><div class="d">Восстанавливает 50% HP. В наличии: '+state.potions+'</div></div><button id="mi-potion" '+(state.gold<POTION_COST?'disabled':'')+'>'+POTION_COST+'</button></div>'+
-      '<div class="item"><div><div class="t">Использовать зелье</div><div class="d">'+(state.potions>0?'+50% HP':'Нет зелий')+'</div></div><button id="mi-usepotion" '+(state.potions<=0?'disabled':'')+'>Выпить</button></div>'+
-      '<div class="item"><div><div class="t">Ускоритель (×2 урон)</div><div class="d">'+(boostActive?'Активен ещё '+boostLeft+'с':'На 60 секунд')+'</div></div><button id="mi-boost" '+(state.gold<BOOST_COST||boostActive?'disabled':'')+'>'+BOOST_COST+'</button></div>';
+    var html='';
+    html+='<div class="section-title">Расходники</div>';
+    html+='<div class="item"><div><div class="t">Зелье лечения</div><div class="d">Восстанавливает 50% HP. В наличии: '+state.potions+'</div></div><button id="mi-potion" '+(state.gold<POTION_COST?'disabled':'')+'>'+POTION_COST+'</button></div>';
+    html+='<div class="item"><div><div class="t">Использовать зелье</div><div class="d">'+(state.potions>0?'+50% HP':'Нет зелий')+'</div></div><button id="mi-usepotion" '+(state.potions<=0?'disabled':'')+'>Выпить</button></div>';
+    html+='<div class="item"><div><div class="t">Ускоритель (×2 урон)</div><div class="d">'+(boostActive?'Активен ещё '+boostLeft+'с':'На 60 секунд')+'</div></div><button id="mi-boost" '+(state.gold<BOOST_COST||boostActive?'disabled':'')+'>'+BOOST_COST+'</button></div>';
+
+    html+='<div class="section-title">Оружие</div>';
+    html+='<div class="item"><div><div class="t">'+w.name+'</div><div class="d">Урон ×'+w.dmg+' · скорость '+w.speed.toFixed(1)+' уд/с</div></div><button class="eq" disabled>Экип.</button></div>';
+    if(nextW){
+      html+='<div class="item"><div><div class="t">'+nextW.name+'</div><div class="d">Урон ×'+nextW.dmg+' · скорость '+nextW.speed.toFixed(1)+' уд/с</div></div><button id="mi-weapon" '+(state.gold<weaponCost()?'disabled':'')+'>'+weaponCost()+'</button></div>';
+    }
+
+    html+='<div class="section-title">Броня</div>';
+    html+='<div class="item"><div><div class="t">'+a.name+'</div><div class="d">HP ×'+a.hp+'</div></div><button class="eq" disabled>Экип.</button></div>';
+    if(nextA){
+      html+='<div class="item"><div><div class="t">'+nextA.name+'</div><div class="d">HP ×'+nextA.hp+'</div></div><button id="mi-armor" '+(state.gold<armorCost()?'disabled':'')+'>'+armorCost()+'</button></div>';
+    }
+
+    menuContent.innerHTML=html;
+
     document.getElementById('mi-potion').onclick=function(){if(state.gold>=POTION_COST){state.gold-=POTION_COST;state.potions++;save();renderMenu();updateUI()}};
     document.getElementById('mi-usepotion').onclick=function(){if(state.potions>0){state.potions--;state.heroHp=Math.min(state.maxHp,state.heroHp+state.maxHp*0.5);save();renderMenu();updateUI()}};
     document.getElementById('mi-boost').onclick=function(){if(state.gold>=BOOST_COST&&Date.now()>=state.boostUntil){state.gold-=BOOST_COST;state.boostUntil=Date.now()+BOOST_DURATION*1000;save();renderMenu();updateUI()}};
+    if(nextW) document.getElementById('mi-weapon').onclick=function(){if(state.gold>=weaponCost()){state.gold-=weaponCost();state.weaponLvl++;save();renderMenu();updateUI()}};
+    if(nextA) document.getElementById('mi-armor').onclick=function(){if(state.gold>=armorCost()){state.gold-=armorCost();state.armorLvl++;save();renderMenu();updateUI()}};
 
   }else if(currentTab==='daily'){
     menuTitle.textContent='Ежедневный бонус';
@@ -362,13 +418,17 @@ function renderMenu(){
 
   }else if(currentTab==='stats'){
     menuTitle.textContent='Характеристики';
+    var hs=heroStats(),w=weapon(),a=armor();
     menuContent.innerHTML=
       '<div class="stat-row"><span>Волна</span><span>'+state.wave+'</span></div>'+
       '<div class="stat-row"><span>Убито монстров</span><span>'+state.kills+'</span></div>'+
       '<div class="stat-row"><span>Золото</span><span>'+fmt(state.gold)+'</span></div>'+
-      '<div class="stat-row"><span>Урон</span><span>'+heroStats().dmg+'</span></div>'+
-      '<div class="stat-row"><span>Скорость удара</span><span>'+heroStats().speed.toFixed(2)+'/с</span></div>'+
+      '<div class="stat-row"><span>Урон</span><span>'+hs.dmg+'</span></div>'+
+      '<div class="stat-row"><span>Скорость удара</span><span>'+hs.speed.toFixed(1)+' уд/с</span></div>'+
       '<div class="stat-row"><span>Здоровье</span><span>'+state.heroHp+' / '+state.maxHp+'</span></div>'+
+      '<div class="stat-row"><span>Уклонение</span><span>'+(hs.dodge*100).toFixed(0)+'%</span></div>'+
+      '<div class="stat-row"><span>Оружие</span><span>'+w.name+'</span></div>'+
+      '<div class="stat-row"><span>Броня</span><span>'+a.name+'</span></div>'+
       '<div class="stat-row"><span>Локация</span><span>'+loc().name+'</span></div>';
   }
 }
