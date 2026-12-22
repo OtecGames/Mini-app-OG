@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <title>OtecGames — AFK Кликер</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #1c1c1c;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 20px;
+      margin: 0;
+    }
+    .card {
+      background: #2a2a2a;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    h2 { font-size: 20px; margin: 0 0 12px 0; }
+    .stat { font-size: 16px; margin: 6px 0; }
+    button {
+      width: 100%;
+      padding: 15px;
+      margin: 6px 0;
+      border-radius: 12px;
+      border: none;
+      background: #3a3a3a;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:active { background: #505050; }
+    .click-btn { background: #2e7d32; }
+    .click-btn:active { background: #388e3c; }
+    .afk-btn { background: #f9a825; color: #1c1c1c; }
+    .afk-btn:active { background: #fbc02d; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>🎮 OtecGames — AFK Кликер</h2>
+    <div class="stat" id="balance">💰 Баланс: загрузка...</div>
+    <div class="stat" id="afk">⏳ Накоплено AFK: ...</div>
+    <div class="stat" id="income">📈 Доход: ...</div>
+  </div>
+
+  <button class="click-btn" onclick="clickBtn()">📱 Клик (+1)</button>
+  <button class="afk-btn" onclick="collectAfk()">💰 Забрать AFK</button>
+  <button onclick="showProfile()">📊 Профиль</button>
+  <button onclick="refresh()">🔄 Обновить</button>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // развернуть на весь экран
+    tg.ready();
+
+    // Пока просто локальные данные для теста (потом заменишь на fetch к API)
+    let state = {
+      balance: 10,
+      afk: 20,
+      income: 1,
+      maxIncome: 8
+    };
+
+    function render() {
+      document.getElementById('balance').innerText = `💰 Баланс: ${state.balance}`;
+      document.getElementById('afk').innerText = `⏳ Накоплено AFK: ${state.afk}`;
+      document.getElementById('income').innerText = `📈 Доход: ${state.income} мон/сек (макс ${state.maxIncome})`;
+    }
+
+    function clickBtn() {
+      state.balance += 1;
+      render();
+      tg.HapticFeedback.impactOccurred('light'); // вибрация при клике
+    }
+
+    function collectAfk() {
+      if (state.afk <= 0) {
+        alert('Пока нечего забирать 😴');
+        return;
+      }
+      state.balance += state.afk;
+      state.afk = 0;
+      render();
+      tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    function showProfile() {
+      alert(`👤 Профиль\nБаланс: ${state.balance}\nДоход: ${state.income}/сек`);
+    }
+
+    function refresh() {
+      // Тут потом будет fetch к бэкенду
+      render();
+      tg.HapticFeedback.impactOccurred('soft');
+    }
+
+    render();
+  </script>
+</body>
+</html>
