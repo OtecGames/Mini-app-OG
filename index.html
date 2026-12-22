@@ -6,70 +6,143 @@
 <title>OtecGames — Странник</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=PT+Serif:wght@400;700&display=swap');
+
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { height:100%; overflow:hidden; background:#12141c; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; color:#e8e8f0; }
-  #app { display:flex; flex-direction:column; height:100%; padding-bottom:env(safe-area-inset-bottom); }
-
-  #topbar {
-    display:flex; justify-content:space-between; align-items:center;
-    padding:10px 16px; background:#141620;
-    border-bottom:1px solid rgba(255,255,255,0.06); flex-shrink:0;
+  html, body {
+    height:100%; overflow:hidden; background:#0a0a0e;
+    font-family:'PT Serif', Georgia, serif; color:#d8cfb8;
   }
-  #gold { font-size:22px; font-weight:700; color:#ffd35c; }
-  #gold small { font-size:12px; color:#8a8fa3; font-weight:400; margin-left:4px; }
-  #info { font-size:12px; color:#8a8fa3; text-align:right; line-height:1.3; }
+  #app {
+    display:flex; flex-direction:column; height:100%;
+    padding-bottom:env(safe-area-inset-bottom);
+    background:
+      radial-gradient(circle at 50% 0%, rgba(80,60,30,0.18), transparent 55%),
+      linear-gradient(#0d0d12, #08080b);
+  }
 
-  #stage { position:relative; flex:1; min-height:0; overflow:hidden; background:#151822; }
+  /* ---------- Верхняя панель ---------- */
+  #topbar {
+    position:relative; display:flex; justify-content:space-between; align-items:center;
+    padding:10px 16px; flex-shrink:0;
+    background:linear-gradient(#1c1810, #12100a);
+    border-bottom:2px solid #3a2e18;
+    box-shadow:0 2px 0 #000 inset, 0 3px 8px rgba(0,0,0,0.6);
+  }
+  #topbar::before, #topbar::after {
+    content:''; position:absolute; bottom:-2px; width:14px; height:14px;
+    background:radial-gradient(circle, #b89040, #5a4218);
+    transform:rotate(45deg); box-shadow:0 0 6px rgba(200,160,60,0.4);
+  }
+  #topbar::before { left:-5px; }
+  #topbar::after { right:-5px; }
+
+  #gold {
+    font-family:'Cinzel', serif; font-size:20px; font-weight:700;
+    color:#e8c060; text-shadow:0 1px 2px #000, 0 0 8px rgba(232,192,96,0.35);
+  }
+  #gold small { font-size:10px; color:#8a7a50; font-weight:400; margin-left:4px; }
+  #info {
+    font-size:11px; color:#9a8e70; text-align:right; line-height:1.35;
+    font-style:italic;
+  }
+
+  /* ---------- Сцена ---------- */
+  #stage { position:relative; flex:1; min-height:0; overflow:hidden; background:#0a0a0e; }
   canvas { display:block; width:100%; height:100%; }
+  #stage::after {
+    content:''; position:absolute; inset:0; pointer-events:none;
+    box-shadow:inset 0 0 60px 12px rgba(0,0,0,0.85);
+  }
 
+  /* ---------- Нижние кнопки ---------- */
   #bottombar {
-    display:flex; gap:8px; padding:10px 12px;
-    background:#141620; border-top:1px solid rgba(255,255,255,0.06); flex-shrink:0;
+    display:flex; gap:6px; padding:8px 10px; flex-shrink:0;
+    background:linear-gradient(#14110a, #0c0a06);
+    border-top:2px solid #3a2e18;
   }
   .navbtn {
-    flex:1; background:#1e2230; border:1px solid rgba(255,255,255,0.08);
-    border-radius:12px; padding:10px 6px; text-align:center;
-    font-size:12px; font-weight:600; color:#c8ccd8; cursor:pointer;
+    flex:1; padding:9px 4px; text-align:center; cursor:pointer;
+    font-family:'Cinzel', serif; font-size:11px; font-weight:600; letter-spacing:0.5px;
+    color:#c8b888; background:linear-gradient(#241e12, #15110a);
+    border:1px solid #4a3a1e; border-radius:6px;
+    box-shadow:0 1px 0 #000, inset 0 1px 0 rgba(255,220,140,0.08);
+    text-shadow:0 1px 1px #000;
+    transition:background 0.1s, transform 0.08s;
   }
-  .navbtn:active { background:#2a3040; }
+  .navbtn:active {
+    transform:translateY(1px);
+    background:linear-gradient(#2e2616, #1a150c);
+  }
 
-  /* Модальное меню */
+  /* ---------- Модальное меню ---------- */
   #menu {
     position:fixed; inset:0; z-index:50; display:none;
-    background:rgba(0,0,0,0.6);
+    background:rgba(0,0,0,0.72);
+    backdrop-filter:blur(2px);
   }
   #menu.open { display:flex; }
   #menuPanel {
-    margin:auto; width:calc(100% - 24px); max-height:80vh;
-    background:#1a1e2a; border:1px solid rgba(255,255,255,0.1);
-    border-radius:16px; display:flex; flex-direction:column; overflow:hidden;
+    margin:auto; width:calc(100% - 20px); max-height:82vh;
+    display:flex; flex-direction:column; overflow:hidden;
+    background:linear-gradient(#1a160e, #100d08);
+    border:2px solid #5a4620; border-radius:10px;
+    box-shadow:0 0 0 2px #0a0805, 0 0 30px rgba(0,0,0,0.9), inset 0 0 40px rgba(90,60,20,0.15);
   }
   #menuHeader {
     display:flex; justify-content:space-between; align-items:center;
-    padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.08);
+    padding:12px 16px;
+    background:linear-gradient(#2a2012, #1a1409);
+    border-bottom:1px solid #4a3a1e;
   }
-  #menuTitle { font-size:16px; font-weight:700; }
-  #menuClose { font-size:22px; color:#8a8fa3; cursor:pointer; padding:0 6px; }
-  #menuTabs { display:flex; border-bottom:1px solid rgba(255,255,255,0.08); }
+  #menuTitle {
+    font-family:'Cinzel', serif; font-size:16px; font-weight:700;
+    color:#e8c060; letter-spacing:1px; text-shadow:0 1px 2px #000;
+  }
+  #menuClose {
+    font-size:22px; color:#9a8a60; cursor:pointer; padding:0 6px; line-height:1;
+  }
+  #menuTabs { display:flex; border-bottom:1px solid #3a2e18; background:#120f08; }
   .tab {
-    flex:1; text-align:center; padding:10px 4px; font-size:12px;
-    color:#8a8fa3; cursor:pointer; border-bottom:2px solid transparent;
+    flex:1; text-align:center; padding:10px 2px; font-size:11px; cursor:pointer;
+    font-family:'Cinzel', serif; color:#7a6e50; border-bottom:2px solid transparent;
+    transition:color 0.15s, border-color 0.15s;
   }
-  .tab.active { color:#ffd35c; border-bottom-color:#ffd35c; }
-  #menuContent { padding:12px 16px; overflow-y:auto; }
+  .tab.active { color:#e8c060; border-bottom-color:#c8a040; }
+  #menuContent { padding:12px 14px; overflow-y:auto; }
+
   .item {
     display:flex; justify-content:space-between; align-items:center;
-    background:#222838; border-radius:10px; padding:10px 12px; margin-bottom:8px;
+    background:linear-gradient(#201a10, #16120a);
+    border:1px solid #3a2e18; border-radius:6px;
+    padding:10px 12px; margin-bottom:8px;
+    box-shadow:inset 0 1px 0 rgba(255,220,140,0.05);
   }
-  .item .t { font-size:13px; font-weight:600; }
-  .item .d { font-size:11px; color:#8a8fa3; margin-top:2px; }
+  .item .t { font-size:13px; font-weight:700; color:#e0d4b0; }
+  .item .d { font-size:11px; color:#8a7e60; margin-top:2px; font-style:italic; }
   .item button {
-    padding:8px 12px; border-radius:8px; border:none;
-    background:#2e7d32; color:#fff; font-weight:600; font-size:12px;
+    padding:7px 14px; border-radius:5px; border:1px solid #5a4620;
+    font-family:'Cinzel', serif; font-weight:600; font-size:12px;
+    color:#1a1408;
+    background:linear-gradient(#e8c060, #a07a20);
+    box-shadow:0 1px 0 #000, inset 0 1px 0 rgba(255,255,220,0.5);
+    cursor:pointer;
   }
-  .item button:disabled { background:#333a4a; color:#6a7080; }
-  .stat-row { display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
-  .stat-row span:last-child { color:#ffd35c; font-weight:600; }
+  .item button:active { transform:translateY(1px); }
+  .item button:disabled {
+    background:linear-gradient(#2a2418, #1a160e);
+    color:#5a5238; border-color:#332a18; box-shadow:none;
+  }
+
+  .stat-row {
+    display:flex; justify-content:space-between;
+    font-size:13px; padding:7px 0;
+    border-bottom:1px dashed rgba(120,100,60,0.25);
+  }
+  .stat-row span:first-child { color:#9a8e70; }
+  .stat-row span:last-child {
+    color:#e8c060; font-weight:700; font-family:'Cinzel', serif;
+  }
 </style>
 </head>
 <body>
@@ -83,7 +156,7 @@
     <div class="navbtn" id="btnUpgrades">Улучшения</div>
     <div class="navbtn" id="btnShop">Магазин</div>
     <div class="navbtn" id="btnDaily">Бонус</div>
-    <div class="navbtn" id="btnStats">Характеристики</div>
+    <div class="navbtn" id="btnStats">Статы</div>
   </div>
 </div>
 
@@ -111,8 +184,7 @@
   const state = {
     gold: 0, dmgLvl: 1, spdLvl: 1, hpLvl: 1,
     wave: 1, kills: 0, heroHp: 100, maxHp: 100,
-    lastDaily: '', streak: 0,
-    potions: 0
+    lastDaily: '', streak: 0, potions: 0
   };
 
   const canvas = document.getElementById('c');
@@ -135,14 +207,14 @@
   setTimeout(resize, 400);
 
   const LOCATIONS = [
-    { name:'Тёмный лес', skyTop:'#16241a', skyBot:'#1f3524', ground:'#152018', accent:'#2e6b3a',
-      monster:{ body:'#5a7a3a', horn:'#2a3a1a', eye:'#ffcc33', size:16 } },
-    { name:'Пещеры', skyTop:'#16161f', skyBot:'#22222e', ground:'#12121a', accent:'#3a3a5a',
-      monster:{ body:'#4a3a6a', horn:'#2a1a3a', eye:'#ff5555', size:17 } },
-    { name:'Пустошь', skyTop:'#2a2018', skyBot:'#3a2a1a', ground:'#221a12', accent:'#6a4a2a',
-      monster:{ body:'#8a7a5a', horn:'#4a3a2a', eye:'#ffaa33', size:15 } },
-    { name:'Ледяная крепость', skyTop:'#18243a', skyBot:'#22344a', ground:'#16202e', accent:'#4a7aaa',
-      monster:{ body:'#5a8aaa', horn:'#2a4a6a', eye:'#aaddff', size:19 } },
+    { name:'Тёмный лес', skyTop:'#121a12', skyBot:'#1a2a1a', ground:'#0e1410', accent:'#3a6a3a',
+      monster:{ body:'#4a6a32', horn:'#22301a', eye:'#ffcc33', size:16 } },
+    { name:'Пещеры', skyTop:'#101018', skyBot:'#1a1a24', ground:'#0c0c12', accent:'#3a3a5a',
+      monster:{ body:'#4a3a6a', horn:'#241a34', eye:'#ff5555', size:17 } },
+    { name:'Пустошь', skyTop:'#221a12', skyBot:'#2e2214', ground:'#1a120c', accent:'#6a4a2a',
+      monster:{ body:'#8a7a5a', horn:'#3a2e1e', eye:'#ffaa33', size:15 } },
+    { name:'Ледяная крепость', skyTop:'#121c2e', skyBot:'#1a2a3e', ground:'#101824', accent:'#4a7aaa',
+      monster:{ body:'#5a8aaa', horn:'#243e5a', eye:'#aaddff', size:19 } },
   ];
   function locationIndex(){ return Math.floor((state.wave - 1) / 20) % LOCATIONS.length; }
   function location(){ return LOCATIONS[locationIndex()]; }
@@ -179,27 +251,17 @@
   function spawnMonster(isBoss){
     const s = monsterStats();
     const loc = location();
-    if (isBoss){
-      monsters.push({
-        x: W + 60,
-        y: hero.y,
-        hp: s.hp * 8, maxHp: s.hp * 8,
-        speed: s.speed * 0.8, dmg: s.dmg * 2,
-        hitFlash: 0, attackTimer: 0, dead: false,
-        size: loc.monster.size * 2.2,
-        isBoss: true
-      });
-    } else {
-      monsters.push({
-        x: W + 40 + Math.random() * 30,
-        y: hero.y + (Math.random() * 16 - 8),
-        hp: s.hp, maxHp: s.hp,
-        speed: s.speed, dmg: s.dmg,
-        hitFlash: 0, attackTimer: 0, dead: false,
-        size: loc.monster.size,
-        isBoss: false
-      });
-    }
+    monsters.push({
+      x: W + (isBoss ? 60 : 40 + Math.random() * 30),
+      y: hero.y + (isBoss ? 0 : (Math.random() * 16 - 8)),
+      hp: isBoss ? s.hp * 8 : s.hp,
+      maxHp: isBoss ? s.hp * 8 : s.hp,
+      speed: isBoss ? s.speed * 0.8 : s.speed,
+      dmg: isBoss ? s.dmg * 2 : s.dmg,
+      hitFlash: 0, attackTimer: 0, dead: false,
+      size: isBoss ? loc.monster.size * 2.2 : loc.monster.size,
+      isBoss: !!isBoss
+    });
   }
 
   function roundRectPath(x,y,w,h,r){
@@ -225,7 +287,6 @@
     if (hero.x < hero.targetX) hero.x = Math.min(hero.targetX, hero.x + hero.speed * dt);
     if (hero.hitFlash > 0) hero.hitFlash -= dt;
 
-    // босс на 30-й волне
     if (isBossWave() && !bossSpawnedThisWave){
       spawnMonster(true);
       bossSpawnedThisWave = true;
@@ -329,7 +390,7 @@
       for (let i=0;i<8;i++){
         const x = (i * W/7) % W;
         const th = 60 + (i%3)*25;
-        ctx.fillStyle = 'rgba(20,50,28,0.8)';
+        ctx.fillStyle = 'rgba(14,34,18,0.85)';
         ctx.beginPath();
         ctx.moveTo(x, horizon - th);
         ctx.lineTo(x - 22, horizon);
@@ -339,14 +400,14 @@
     } else if (li === 1){
       for (let i=0;i<7;i++){
         const x = (i * W/6) % W;
-        ctx.fillStyle = 'rgba(40,40,60,0.85)';
+        ctx.fillStyle = 'rgba(30,30,48,0.85)';
         ctx.beginPath();
         ctx.moveTo(x, 0); ctx.lineTo(x-18, 45); ctx.lineTo(x+18, 45); ctx.closePath(); ctx.fill();
       }
     } else if (li === 2){
       for (let i=0;i<6;i++){
         const x = (i * W/5) % W;
-        ctx.fillStyle = 'rgba(70,45,25,0.8)';
+        ctx.fillStyle = 'rgba(56,36,18,0.85)';
         ctx.beginPath();
         ctx.moveTo(x, horizon);
         ctx.lineTo(x+15, horizon-50-(i%2)*20);
@@ -356,7 +417,7 @@
     } else {
       for (let i=0;i<7;i++){
         const x = (i * W/6) % W;
-        ctx.fillStyle = 'rgba(100,160,210,0.4)';
+        ctx.fillStyle = 'rgba(80,130,180,0.35)';
         ctx.beginPath();
         ctx.moveTo(x, horizon);
         ctx.lineTo(x+10, horizon-45);
@@ -365,7 +426,7 @@
       }
     }
 
-    ctx.fillStyle = 'rgba(255,240,200,0.10)';
+    ctx.fillStyle = 'rgba(255,230,170,0.10)';
     ctx.beginPath(); ctx.arc(W*0.82, H*0.16, 26, 0, Math.PI*2); ctx.fill();
 
     ctx.fillStyle = loc.ground;
@@ -389,10 +450,10 @@
     ctx.save();
     ctx.translate(x, y);
 
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath(); ctx.ellipse(0, 4, 22, 6, 0, 0, Math.PI*2); ctx.fill();
 
-    ctx.fillStyle = hero.hitFlash > 0 ? '#ff8888' : '#3a4a7a';
+    ctx.fillStyle = hero.hitFlash > 0 ? '#ff8888' : '#2e3a5e';
     ctx.beginPath();
     ctx.moveTo(-14, -34);
     ctx.quadraticCurveTo(-22, -10, -16, 2);
@@ -400,16 +461,16 @@
     ctx.quadraticCurveTo(18, -12, 12, -34);
     ctx.closePath(); ctx.fill();
 
-    ctx.fillStyle = '#4a5a8a';
+    ctx.fillStyle = '#3e4a6e';
     roundRectPath(-10, -38, 20, 26, 4); ctx.fill();
 
-    ctx.fillStyle = '#e8c9a0';
+    ctx.fillStyle = '#d8b890';
     ctx.beginPath(); ctx.arc(0, -48, 10, 0, Math.PI*2); ctx.fill();
 
-    ctx.fillStyle = '#2a3560';
+    ctx.fillStyle = '#232a4a';
     ctx.beginPath(); ctx.arc(0, -50, 11, Math.PI, Math.PI*2); ctx.fill();
 
-    ctx.strokeStyle = '#2a3050';
+    ctx.strokeStyle = '#20263e';
     ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-5,-14); ctx.lineTo(-6,2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(5,-14); ctx.lineTo(6,2); ctx.stroke();
@@ -417,20 +478,19 @@
     ctx.save();
     ctx.translate(10, -30);
     ctx.rotate(-0.5 + swing * 1.4);
-    ctx.strokeStyle = '#d8dce8';
+    ctx.strokeStyle = '#cfd4e0';
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(26,-8); ctx.stroke();
-    ctx.strokeStyle = '#8a6a3a';
+    ctx.strokeStyle = '#7a5a2a';
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(-2,2); ctx.lineTo(2,-2); ctx.stroke();
     ctx.restore();
 
-    // HP только на босс-волне
     if (isBossWave()){
       const bw = 44, ratio = Math.max(0, state.heroHp / state.maxHp);
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(-bw/2, -72, bw, 5);
-      ctx.fillStyle = '#44dd66';
+      ctx.fillStyle = '#4ac060';
       ctx.fillRect(-bw/2, -72, bw * ratio, 5);
     }
 
@@ -443,7 +503,7 @@
     ctx.save();
     ctx.translate(x, y);
 
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath(); ctx.ellipse(0, 4, m.size, 5, 0, 0, Math.PI*2); ctx.fill();
 
     ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : loc.body;
@@ -457,15 +517,15 @@
     ctx.beginPath(); ctx.arc(-6,-20,3,0,Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.arc(6,-20,3,0,Math.PI*2); ctx.fill();
 
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = '#ddd';
     ctx.beginPath();
     ctx.moveTo(-6,-12); ctx.lineTo(-3,-7); ctx.lineTo(0,-12); ctx.lineTo(3,-7); ctx.lineTo(6,-12);
     ctx.fill();
 
     const w = m.isBoss ? 50 : 30, hpRatio = Math.max(0, m.hp / m.maxHp);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.fillRect(-w/2, m.isBoss ? -64 : -50, w, m.isBoss ? 6 : 4);
-    ctx.fillStyle = m.isBoss ? '#ff2244' : '#ff5555';
+    ctx.fillStyle = m.isBoss ? '#d02030' : '#b03838';
     ctx.fillRect(-w/2, m.isBoss ? -64 : -50, w * hpRatio, m.isBoss ? 6 : 4);
 
     ctx.restore();
@@ -476,14 +536,14 @@
       const k = p.t / p.dur;
       const x = p.x + (p.tx - p.x) * k;
       const y = p.y + (p.ty - p.y) * k - Math.sin(k * Math.PI) * 40;
-      ctx.fillStyle = '#ffd35c';
+      ctx.fillStyle = '#e8c060';
       ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2); ctx.fill();
     }
   }
 
   function drawFloatingTexts(){
     ctx.textAlign = 'center';
-    ctx.font = 'bold 14px sans-serif';
+    ctx.font = 'bold 14px "PT Serif", serif';
     for (const f of floatingTexts){
       ctx.globalAlpha = Math.max(0, f.life);
       ctx.fillStyle = f.color;
@@ -520,10 +580,9 @@
     goldEl.innerHTML = formatNumber(state.gold) + ' <small>золота</small>';
     const loc = location();
     infoEl.innerHTML = 'Волна ' + state.wave + (isBossWave() ? ' <span style="color:#ff4444">БОСС</span>' : '') +
-      '<br>' + loc.name + ' <span style="color:#5a6070">(' + waveInLocation() + '/20)</span>';
+      '<br>' + loc.name + ' <span style="color:#6a6040">(' + waveInLocation() + '/20)</span>';
   }
 
-  // ---------- Меню ----------
   const menu = document.getElementById('menu');
   const menuTitle = document.getElementById('menuTitle');
   const menuContent = document.getElementById('menuContent');
@@ -559,7 +618,7 @@
           <button id="mi-spd" ${state.gold < spdCost() ? 'disabled' : ''}>${spdCost()}</button>
         </div>
         <div class="item">
-          <div><div class="t">Броня (ур. ${state.hpLvl})</div><div class="d">Здоровье (для боссов): ${heroStats().maxHp}</div></div>
+          <div><div class="t">Броня (ур. ${state.hpLvl})</div><div class="d">Здоровье: ${heroStats().maxHp}</div></div>
           <button id="mi-hp" ${state.gold < hpCost() ? 'disabled' : ''}>${hpCost()}</button>
         </div>
       `;
@@ -578,78 +637,4 @@
           <button id="mi-boost" ${state.gold < 100 ? 'disabled' : ''}>100</button>
         </div>
       `;
-      document.getElementById('mi-potion').onclick = () => { if (state.gold >= 50){ state.gold -= 50; state.potions++; save(); renderMenu(); updateUI(); } };
-      document.getElementById('mi-boost').onclick = () => { if (state.gold >= 100){ state.gold -= 100; save(); updateUI(); } };
-    } else if (currentTab === 'daily'){
-      menuTitle.textContent = 'Ежедневный бонус';
-      const today = new Date().toISOString().slice(0,10);
-      const canClaim = state.lastDaily !== today;
-      const reward = 20 + state.streak * 10;
-      menuContent.innerHTML = `
-        <div class="item">
-          <div><div class="t">Бонус дня</div><div class="d">Серия: ${state.streak} дн. Награда: ${reward} золота</div></div>
-          <button id="mi-daily" ${canClaim ? '' : 'disabled'}>${canClaim ? 'Забрать' : 'Уже сегодня'}</button>
-        </div>
-      `;
-      document.getElementById('mi-daily').onclick = () => {
-        if (state.lastDaily !== today){
-          state.gold += reward;
-          state.streak++;
-          state.lastDaily = today;
-          save(); renderMenu(); updateUI();
-        }
-      };
-    } else if (currentTab === 'stats'){
-      menuTitle.textContent = 'Характеристики';
-      menuContent.innerHTML = `
-        <div class="stat-row"><span>Волна</span><span>${state.wave}</span></div>
-        <div class="stat-row"><span>Убито монстров</span><span>${state.kills}</span></div>
-        <div class="stat-row"><span>Золото</span><span>${formatNumber(state.gold)}</span></div>
-        <div class="stat-row"><span>Урон</span><span>${heroStats().dmg}</span></div>
-        <div class="stat-row"><span>Скорость удара</span><span>${heroStats().speed.toFixed(2)}/с</span></div>
-        <div class="stat-row"><span>Здоровье</span><span>${heroStats().maxHp}</span></div>
-        <div class="stat-row"><span>Локация</span><span>${location().name}</span></div>
-      `;
-    }
-  }
-
-  // ---------- сохранение ----------
-  const SAVE_KEY = 'otecgames_strannik_v2';
-  let saveTimer = 0;
-  function save(){
-    try {
-      const data = JSON.stringify(state);
-      if (tg && tg.CloudStorage) tg.CloudStorage.setItem(SAVE_KEY, data);
-      localStorage.setItem(SAVE_KEY, data);
-    } catch(e){}
-  }
-  function load(){
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) Object.assign(state, JSON.parse(raw));
-    } catch(e){}
-    updateUI();
-  }
-
-  // ---------- цикл ----------
-  let last = performance.now();
-  function loop(now){
-    const dt = Math.min((now - last) / 1000, 0.1);
-    last = now;
-    update(dt);
-    render();
-    saveTimer += dt;
-    if (saveTimer > 5){ saveTimer = 0; save(); }
-    requestAnimationFrame(loop);
-  }
-
-  resize();
-  hero.x = 0;
-  hero.targetX = 0;
-  load();
-  updateUI();
-  requestAnimationFrame(loop);
-})();
-</script>
-</body>
-</html>
+      document.getElementById('mi-potion').
