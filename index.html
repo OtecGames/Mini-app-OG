@@ -1,116 +1,105 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>OtecGames — Странник</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-    /* Ваши стили остаются без изменений */
-    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    html,body{height:100%;overflow:hidden;background:#0a0a0e;font-family:Georgia,serif;color:#d8cfb8}
-    #app{display:flex;flex-direction:column;height:100%;padding-bottom:env(safe-area-inset-bottom)}
-    #topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:linear-gradient(180deg,#1e1e26 0%,#14141a 100%);border-bottom:2px solid #3a3a42}
-    #gold{font-size:20px;font-weight:700;color:#e8c060}
-    #stage{position:relative;flex:1;overflow:hidden}
-    canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-    #bottombar{display:flex;gap:5px;padding:8px;background:#101014;border-top:2px solid #3a3a42}
-    .navbtn{flex:1;padding:10px;background:#24242c;border:1px solid #3a3a44;color:#b8b098;cursor:pointer;text-align:center}
-    #menu{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.8)}
-    #menu.open{display:flex}
-    #menuPanel{margin:auto;width:90%;max-height:80vh;background:#1a1a1f;border:2px solid #4a4a52;padding:20px;overflow-y:auto}
-    .item{background:#24242c;padding:10px;margin-bottom:10px;border:1px solid #3a3a44;display:flex;justify-content:space-between;align-items:center}
-    button{padding:8px 16px;background:#d8c88a;border:none;cursor:pointer;font-weight:700}
-    button:disabled{background:#5a5a62}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+    <title>OtecGames — Странник</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { margin:0; background:#0a0a0e; color:#d8cfb8; font-family:Georgia,serif; overflow:hidden; }
+        #app { display:flex; flex-direction:column; height:100vh; }
+        #topbar { padding:10px; background:#1e1e26; border-bottom:2px solid #3a3a42; display:flex; justify-content:space-between; }
+        #stage { flex:1; position:relative; }
+        canvas { width:100%; height:100%; image-rendering:pixelated; }
+        #bottombar { display:flex; padding:10px; background:#101014; gap:10px; }
+        .navbtn { flex:1; padding:10px; background:#24242c; border:1px solid #3a3a44; color:#b8b098; text-align:center; cursor:pointer; }
+        #menu { position:fixed; inset:0; z-index:50; display:none; background:rgba(0,0,0,0.85); }
+        #menu.open { display:flex; }
+        #menuPanel { margin:auto; width:90%; max-height:80vh; background:#1a1a1f; border:2px solid #4a4a52; padding:20px; overflow-y:auto; color:#fff; }
+        .item { background:#24242c; padding:12px; margin-bottom:8px; border:1px solid #3a3a44; display:flex; justify-content:space-between; align-items:center; }
+        button { padding:8px 16px; background:#d8c88a; border:none; cursor:pointer; font-weight:700; }
+    </style>
 </head>
 <body>
 <div id="app">
-    <div id="topbar"><div id="gold">0 <small>золота</small></div><div id="info">Волна 1</div></div>
+    <div id="topbar"><div id="gold">0 золота</div><div id="info">Волна 1</div></div>
     <div id="stage"><canvas id="c"></canvas></div>
     <div id="bottombar">
-        <div class="navbtn" id="btnTalents">Таланты</div>
-        <div class="navbtn" id="btnEquip">Снаряжение</div>
-        <div class="navbtn" id="btnShop">Лавка</div>
+        <div class="navbtn" onclick="openMenu('talents')">Таланты</div>
+        <div class="navbtn" onclick="openMenu('shop')">Лавка</div>
     </div>
 </div>
-<div id="menu"><div id="menuPanel"><div id="menuHeader"><h2 id="menuTitle">Меню</h2><div id="menuClose" style="float:right;cursor:pointer">Закрыть</div></div><div id="menuContent"></div></div></div>
+
+<div id="menu"><div id="menuPanel"><h2 id="menuTitle">Меню</h2><div id="menuContent"></div><button onclick="document.getElementById('menu').classList.remove('open')">Закрыть</button></div></div>
 
 <script>
 (function(){
-'use strict';
+    var canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+    var state = { gold: 0, wave: 1, dmgLvl: 1, hpLvl: 1, heroClass: 'warrior' };
+    var T = 0;
 
-var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-if(tg) tg.ready();
+    var CLASSES = {
+        'warrior': { name: 'Воин', body: '#4a6a8a', eye: '#ffcc33', horn: '#22301a' },
+        'rogue': { name: 'Разбойник', body: '#8a4a3a', eye: '#ff7733', horn: '#3a2e1e' },
+        'mage': { name: 'Маг', body: '#5a2a6a', eye: '#aaddff', horn: '#243e5a' }
+    };
 
-// Данные игры
-var state = {
-    gold: 0, dmgLvl: 1, hpLvl: 1, agiLvl: 1, wave: 1,
-    weaponLvl: 0, helmetLvl: 0, chestLvl: 0, shieldLvl: 0, legsLvl: 0, bootsLvl: 0,
-    heroClass: 'warrior' // Добавлено поле класса
-};
+    function drawMonster(m) {
+        var l = CLASSES[state.heroClass]; // Используем цвета выбранного класса
+        var sz = 20;
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        
+        // Дыхание монстра
+        var b = Math.sin(T * 5) * 0.05 + 1;
+        ctx.scale(b, b);
 
-var CLASSES = {
-    'warrior': { name: 'Воин', hp: 150, dmg: 5 },
-    'rogue': { name: 'Разбойник', hp: 100, dmg: 8 },
-    'mage': { name: 'Маг', hp: 80, dmg: 12 }
-};
+        // Тень
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath(); ctx.ellipse(0, 4, sz * 1.2, sz * 0.4, 0, 0, Math.PI * 2); ctx.fill();
 
-// ... (остальные массивы WEAPONS, HELMETS и т.д. из вашего кода) ...
-var WEAPONS = [{icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,len:26}]; 
-var HELMETS = [{icon:'🚫',name:'Нет шлема',dodge:0}];
-var CHESTS = [{icon:'👕',name:'Лёгкая куртка',hp:0}];
-var SHIELDS = [{icon:'🚫',name:'Без щита',block:0}];
-var LEGS = [{icon:'👖',name:'Нет поножей',hp:0}];
-var BOOTS = [{icon:'🥾',name:'Нет ботинок',spd:1}];
+        // Тело с градиентом
+        var grad = ctx.createRadialGradient(-sz*0.2, -sz*0.2, sz*0.2, 0, 0, sz*1.2);
+        grad.addColorStop(0, l.body); grad.addColorStop(1, '#000');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(0, -sz, sz, 0, Math.PI * 2); ctx.fill();
 
-// Функция покупки
-window.buyItem = function(kind, index) {
-    var cost = Math.floor(50 * Math.pow(1.5, index));
-    if (state.gold >= cost) {
-        state.gold -= cost;
-        state[kind + 'Lvl'] = index;
-        renderMenu();
+        // Глаза
+        ctx.fillStyle = l.eye;
+        ctx.beginPath(); ctx.arc(-sz*0.3, -sz*1.2, sz*0.2, 0, Math.PI*2); ctx.arc(sz*0.3, -sz*1.2, sz*0.2, 0, Math.PI*2); ctx.fill();
+        
+        // Рога
+        ctx.fillStyle = l.horn;
+        ctx.beginPath(); ctx.moveTo(-sz*0.5, -sz*1.6); ctx.lineTo(-sz*0.8, -sz*2.2); ctx.lineTo(-sz*0.2, -sz*1.8); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(sz*0.5, -sz*1.6); ctx.lineTo(sz*0.8, -sz*2.2); ctx.lineTo(sz*0.2, -sz*1.8); ctx.fill();
+
+        ctx.restore();
     }
-};
 
-// Функция выбора класса
-window.selectClass = function(cls) {
-    state.heroClass = cls;
-    renderMenu();
-};
+    function renderLoop() {
+        T += 0.05;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        drawMonster({x: canvas.width/2, y: canvas.height/2});
+        requestAnimationFrame(renderLoop);
+    }
 
-function renderMenu() {
-    var content = document.getElementById('menuContent');
-    content.innerHTML = '';
-    
-    // Выбор класса
-    content.innerHTML += '<h3>Выберите класс:</h3>';
-    Object.keys(CLASSES).forEach(cls => {
-        content.innerHTML += `<button onclick="selectClass('${cls}')">${CLASSES[cls].name}</button> `;
-    });
+    window.openMenu = function(tab) {
+        document.getElementById('menu').classList.add('open');
+        var content = document.getElementById('menuContent');
+        content.innerHTML = '<h3>Выбор класса:</h3>';
+        Object.keys(CLASSES).forEach(cls => {
+            content.innerHTML += `<button onclick="state.heroClass='${cls}'">Выбрать ${CLASSES[cls].name}</button> `;
+        });
+    };
 
-    // Магазин
-    content.innerHTML += '<h3>Улучшения:</h3>';
-    content.innerHTML += `<div class="item">Атака (ур.${state.dmgLvl}) <button onclick="state.dmgLvl++">Купить</button></div>`;
-    content.innerHTML += `<div class="item">Здоровье (ур.${state.hpLvl}) <button onclick="state.hpLvl++">Купить</button></div>`;
-}
-
-// UI события
-document.getElementById('btnTalents').onclick = () => { document.getElementById('menu').classList.add('open'); renderMenu(); };
-document.getElementById('menuClose').onclick = () => document.getElementById('menu').classList.remove('open');
-
-// Инициализация Canvas
-var canvas = document.getElementById('c');
-var ctx = canvas.getContext('2d');
-function loop() {
-    ctx.fillStyle = '#0a0a0e';
-    ctx.fillRect(0,0,canvas.width,canvas.height);
-    // Здесь отрисовка героя в зависимости от state.heroClass
-    requestAnimationFrame(loop);
-}
-loop();
-
+    // Адаптив
+    function resize() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+    }
+    window.onresize = resize;
+    resize();
+    renderLoop();
 })();
 </script>
 </body>
