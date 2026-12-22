@@ -84,7 +84,7 @@ if(tg){try{tg.ready();tg.expand();}catch(e){}}
 var BASE_DMG=5,BASE_HP=100,HP_STEP=25,AGI_STEP=0.012,AGI_MAX=0.35;
 var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
-var SAVE_KEY='otecgames_strannik_v26';
+var SAVE_KEY='otecgames_strannik_v27';
 
 var WEAPONS=[
  {icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
@@ -214,7 +214,7 @@ var HERO_SPR={
     jump:{name:'JUMP',frames:10,fps:12,loop:false},
     die:{name:'DIE',frames:10,fps:10,loop:false}
   },
-  scale:1.2
+  scale:0.15
 };
 var HERO_FRAMES={};
 (function(){
@@ -271,7 +271,7 @@ function drawHeroAnim(st,x,y,flip,alpha){
   ctx.globalAlpha=alpha===undefined?1:alpha;
   ctx.translate(x,y);
   if(flip)ctx.scale(-1,1);
-  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(w/2,2,w*0.35,5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(w*0.5,2,w*0.35,5,0,0,Math.PI*2);ctx.fill();
   ctx.drawImage(img,0,-h,w,h);
   ctx.restore();
   debugDraw='drawn: yes '+img.width+'x'+img.height+' scale '+s+' hero.x='+Math.round(x)+' hero.y='+Math.round(y);
@@ -440,7 +440,6 @@ function paintHero(c,cx,cy,s,sw){
 function drawHero(){
   var alpha=hero.dodgeFlash>0?0.6:1;
   var sw=hero.swing>0?Math.sin((1-hero.swing/0.18)*Math.PI):0;
-  // PNG поверх (если не получилось — вектор)
   var ok=drawHeroAnim(hero.anim,hero.x,hero.y,false,alpha);
   if(!ok){
     debugDraw='fallback vector';
@@ -477,7 +476,6 @@ function render(){
   ctx.textAlign='center';ctx.font='bold 14px Georgia,serif';ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=4;
   for(var i=0;i<texts.length;i++){var f=texts[i];ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y)}
   ctx.shadowBlur=0;ctx.globalAlpha=1;
-  // debug
   ctx.textAlign='right';ctx.font='11px monospace';ctx.fillStyle='rgba(200,200,180,.75)';
   ctx.fillText('Knight: '+countLoaded()+'  '+debugDraw, W-8, 18);
 }
@@ -543,7 +541,7 @@ function buildEquipTab(){
     c.fillStyle=grd;c.fillRect(0,0,r.width,r.height);
     c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(r.width/2,r.height*0.88,r.width*0.25,10,0,0,Math.PI*2);c.fill();
     var img=firstLoadedFrame();
-    if(img){var s=2.2,w=img.width*s,h=img.height*s;c.drawImage(img,r.width/2-w/2,r.height*0.8-h,w,h);}
+    if(img){var s=0.28,w=img.width*s,h=img.height*s;c.drawImage(img,r.width/2-w/2,r.height*0.8-h,w,h);}
     else paintHero(c,r.width/2,r.height*0.76,2.0,0.35);
   },30);
 }
