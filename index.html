@@ -362,9 +362,16 @@ function load(){
   }
   updateUI();
 }
-
 var last=performance.now(),saveTimer=0;
 function loop(now){
   var dt=Math.min((now-last)/1000,0.1);last=now;
   update(dt);render();
-  saveTimer+=dt;if(saveTimer>SAVE_INTER
+  saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save()}
+  requestAnimationFrame(loop);
+}
+
+resize();hero.x=0;hero.targetX=0;load();updateUI();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
