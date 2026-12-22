@@ -10,7 +10,7 @@
 html,body{height:100%;overflow:hidden;background:#0a0a0e;font-family:Georgia,serif;color:#d8cfb8}
 #app{display:flex;flex-direction:column;height:100%;padding-bottom:env(safe-area-inset-bottom)}
 #topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:linear-gradient(#1c1810,#12100a);border-bottom:2px solid #3a2e18}
-#gold{font-size:20px;font-weight:700;color:#e8c060}
+#gold{font-size:20px;font-weight:700;color:#e8c060;display:inline-block;transform-origin:left center}
 #gold small{font-size:10px;color:#8a7a50;font-weight:400;margin-left:4px}
 #info{font-size:11px;color:#9a8e70;text-align:right;line-height:1.35;font-style:italic}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a0a0e}
@@ -91,9 +91,25 @@ window.addEventListener('resize',resize);setTimeout(resize,100);setTimeout(resiz
 
 var hero={x:0,y:0,targetX:0,atkTimer:0,swing:0,hitFlash:0};
 var monsters=[],goldP=[],texts=[],groupSpawned=false;
+var heroHpShown=BASE_HP;
 
-function heroStats(){return{dmg:BASE_DMG*state.dmgLvl,speed:BASE_SPD*(1+(state.spdLvl-1)*SPD_STEP),maxHp:BASE_HP+(state.hpLvl-1)*HP_STEP}}
-function monStats(){var w=state.wave;if(w<=5)return{hp:10,dmg:5};if(w<=10)return{hp:15,dmg:10};var t=w-10;return{hp:Math.floor(15*Math.pow(1.15,t)),dmg:Math.floor(10*Math.pow(1.10,t))}}
+function heroStats(){
+  return {
+    dmg: Math.floor(BASE_DMG * Math.pow(1.12, state.dmgLvl-1)),
+    speed: BASE_SPD * (1 + (state.spdLvl-1)*SPD_STEP),
+    maxHp: Math.floor(BASE_HP + (state.hpLvl-1)*HP_STEP)
+  };
+}
+function monStats(){
+  var w=state.wave;
+  if(w<=5) return {hp:10, dmg:5};
+  if(w<=10) return {hp:15, dmg:10};
+  var t=w-10;
+  return {
+    hp: Math.floor(15 * Math.pow(1.10, t)),
+    dmg: Math.floor(10 * Math.pow(1.07, t))
+  };
+}
 
 function spawnGroup(){
   if(isBossWave()){spawnMonster(true,monStats(),0,1);groupSpawned=true;return}
@@ -115,6 +131,7 @@ function update(dt){
   if(W<2||H<2)return;
   var h=heroStats();state.maxHp=h.maxHp;
   if(state.heroHp>state.maxHp)state.heroHp=state.maxHp;
+  heroHpShown += (state.heroHp - heroHpShown) * Math.min(1, dt*8);
 
   hero.y=H*0.72;
   hero.targetX=Math.min(W*0.38,hero.targetX+h.speed*dt*0.15);
@@ -139,7 +156,7 @@ function update(dt){
         if(state.heroHp<=0){
           state.heroHp=state.maxHp;
           hero.x=0;hero.targetX=0;
-          monsters=[];groupSpawned=false;
+          monsters=[];goldP=[];groupSpawned=false;
           texts.push({x:W*0.3,y:H*0.5,text:'Герой пал! Волна заново',life:1.2,color:'#ff4444'});
           break;
         }
@@ -164,6 +181,11 @@ function update(dt){
         target.dead=true;state.kills++;
         var g=target.isBoss?GOLD_BASE*30:GOLD_BASE+Math.floor(state.wave/2);
         state.gold+=g;
+        updateUI();
+        var goldFlash=document.getElementById('gold');
+        goldFlash.style.transition='none';
+        goldFlash.style.transform='scale(1.15)';
+        setTimeout(function(){goldFlash.style.transition='transform .25s';goldFlash.style.transform='scale(1)';},10);
         for(var k=0;k<(target.isBoss?10:3);k++)goldP.push({x:target.x,y:target.y,tx:W*0.5,ty:16,t:0,dur:0.7+Math.random()*0.2});
         texts.push({x:target.x,y:target.y-50,text:'+'+g,life:0.9,color:'#ffd35c'});
       }
@@ -174,10 +196,12 @@ function update(dt){
 
   if(monsters.length===0&&groupSpawned){
     state.wave++;
+    var waveBonus = 5 + Math.floor(state.wave*1.5);
+    state.gold += waveBonus;
+    updateUI();
     groupSpawned=false;
     state.heroHp=heroStats().maxHp;
-    texts.push({x:W*0.5,y:H*0.35,text:'Волна '+state.wave+' — HP восстановлено',life:1.1,color:'#7fe07f'});
-    updateUI();
+    texts.push({x:W*0.5,y:H*0.35,text:'Волна '+state.wave+' — +'+waveBonus+' золота',life:1.1,color:'#7fe07f'});
   }
 
   for(var i=0;i<goldP.length;i++)goldP[i].t+=dt;
@@ -210,7 +234,7 @@ function drawHero(){
   ctx.fillStyle='#232a4a';ctx.beginPath();ctx.arc(0,-50,11,Math.PI,Math.PI*2);ctx.fill();
   ctx.strokeStyle='#20263e';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,-14);ctx.lineTo(-6,2);ctx.stroke();ctx.beginPath();ctx.moveTo(5,-14);ctx.lineTo(6,2);ctx.stroke();
   ctx.save();ctx.translate(10,-30);ctx.rotate(-0.5+sw*1.4);ctx.strokeStyle='#cfd4e0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(26,-8);ctx.stroke();ctx.strokeStyle='#7a5a2a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-2,2);ctx.lineTo(2,-2);ctx.stroke();ctx.restore();
-  var bw=44,ra=Math.max(0,state.heroHp/state.maxHp);
+  var bw=44,ra=Math.max(0,heroHpShown/state.maxHp);
   ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(-bw/2,-72,bw,6);
   ctx.fillStyle='#c03030';ctx.fillRect(-bw/2,-72,bw*ra,6);
   ctx.restore();
@@ -231,20 +255,36 @@ function render(){
   if(W<2||H<2)return;
   ctx.clearRect(0,0,W,H);drawBg();drawHero();
   for(var i=0;i<monsters.length;i++)drawMonster(monsters[i]);
-  for(var i=0;i<goldP.length;i++){var p=goldP[i],k=p.t/p.dur,x=p.x+(p.tx-p.x)*k,y=p.y+(p.ty-p.y)*k-Math.sin(k*Math.PI)*40;ctx.fillStyle='#e8c060';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill()}
+  for(var i=0;i<goldP.length;i++){
+    var p=goldP[i],k=p.t/p.dur,x=p.x+(p.tx-p.x)*k,y=p.y+(p.ty-p.y)*k-Math.sin(k*Math.PI)*40;
+    ctx.save();
+    ctx.shadowColor='#e8c060';ctx.shadowBlur=12;
+    ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
   ctx.textAlign='center';ctx.font='bold 14px Georgia,serif';
+  ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=4;
   for(var i=0;i<texts.length;i++){var f=texts[i];ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y)}
+  ctx.shadowBlur=0;
   ctx.globalAlpha=1;
 }
 
 var goldEl=document.getElementById('gold'),infoEl=document.getElementById('info');
-function dmgCost(){return Math.floor(10*Math.pow(1.6,state.dmgLvl-1))}
-function spdCost(){return Math.floor(15*Math.pow(1.7,state.spdLvl-1))}
-function hpCost(){return Math.floor(20*Math.pow(1.8,state.hpLvl-1))}
+function dmgCost(){return Math.floor(10*Math.pow(1.45,state.dmgLvl-1))}
+function spdCost(){return Math.floor(15*Math.pow(1.55,state.spdLvl-1))}
+function hpCost(){return Math.floor(20*Math.pow(1.6,state.hpLvl-1))}
 function fmt(n){if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.floor(n).toString()}
 
+var goldShown=0;
+function animateGold(){
+  goldShown += (state.gold - goldShown) * 0.15;
+  if(Math.abs(state.gold-goldShown)<0.5) goldShown=state.gold;
+  goldEl.innerHTML=fmt(goldShown)+' <small>золота</small>';
+  if(goldShown!==state.gold) requestAnimationFrame(animateGold);
+}
+
 function updateUI(){
-  goldEl.innerHTML=fmt(state.gold)+' <small>золота</small>';
+  if(goldShown!==state.gold) requestAnimationFrame(animateGold);
   var l=loc();
   infoEl.innerHTML='Волна '+state.wave+(isBossWave()?' <span style="color:#ff4444">БОСС</span>':'')+'<br>'+l.name+' <span style="color:#6a6040">('+waveInLoc()+'/'+LOC_WAVES+')</span>';
 }
@@ -266,7 +306,7 @@ function renderMenu(){
   if(currentTab==='upgrades'){
     menuTitle.textContent='Улучшения';
     menuContent.innerHTML=
-      '<div class="item"><div><div class="t">Меч (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+(BASE_DMG*state.dmgLvl)+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div>'+
+      '<div class="item"><div><div class="t">Меч (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+heroStats().dmg+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div>'+
       '<div class="item"><div><div class="t">Скорость (ур. '+state.spdLvl+')</div><div class="d">Ударов/с: '+heroStats().speed.toFixed(2)+'</div></div><button id="mi-spd" '+(state.gold<spdCost()?'disabled':'')+'>'+spdCost()+'</button></div>'+
       '<div class="item"><div><div class="t">Здоровье (ур. '+state.hpLvl+')</div><div class="d">Макс. HP: '+heroStats().maxHp+'</div></div><button id="mi-hp" '+(state.gold<hpCost()?'disabled':'')+'>'+hpCost()+'</button></div>';
     document.getElementById('mi-dmg').onclick=function(){if(state.gold>=dmgCost()){state.gold-=dmgCost();state.dmgLvl++;save();renderMenu();updateUI()}};
@@ -287,9 +327,12 @@ function renderMenu(){
 
   }else if(currentTab==='daily'){
     menuTitle.textContent='Ежедневный бонус';
-    var today=new Date().toISOString().slice(0,10),can=state.lastDaily!==today,reward=20+state.streak*10;
-    menuContent.innerHTML='<div class="item"><div><div class="t">Бонус дня</div><div class="d">Серия: '+state.streak+' дн. Награда: '+reward+' золота</div></div><button id="mi-daily" '+(can?'':'disabled')+'>'+(can?'Забрать':'Уже сегодня')+'</button></div>';
-    document.getElementById('mi-daily').onclick=function(){if(state.lastDaily!==today){state.gold+=reward;state.streak++;state.lastDaily=today;save();renderMenu();updateUI()}};
+    var today=new Date().toISOString().slice(0,10),can=state.lastDaily!==today;
+    var yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
+    var newStreak=state.lastDaily===yesterday?state.streak+1:1;
+    var reward=20+newStreak*10;
+    menuContent.innerHTML='<div class="item"><div><div class="t">Бонус дня</div><div class="d">Серия: '+newStreak+' дн. Награда: '+reward+' золота</div></div><button id="mi-daily" '+(can?'':'disabled')+'>'+(can?'Забрать':'Уже сегодня')+'</button></div>';
+    document.getElementById('mi-daily').onclick=function(){if(state.lastDaily!==today){state.gold+=reward;state.streak=newStreak;state.lastDaily=today;save();renderMenu();updateUI()}};
 
   }else if(currentTab==='stats'){
     menuTitle.textContent='Характеристики';
@@ -305,18 +348,23 @@ function renderMenu(){
 }
 
 function save(){try{var d=JSON.stringify(state);if(tg&&tg.CloudStorage)tg.CloudStorage.setItem(SAVE_KEY,d);localStorage.setItem(SAVE_KEY,d)}catch(e){}}
-function load(){try{var r=localStorage.getItem(SAVE_KEY);if(r)Object.assign(state,JSON.parse(r))}catch(e){}updateUI()}
+function load(){
+  try{
+    var r=localStorage.getItem(SAVE_KEY);
+    if(r)Object.assign(state,JSON.parse(r));
+  }catch(e){}
+  if(tg&&tg.CloudStorage){
+    try{
+      tg.CloudStorage.getItem(SAVE_KEY,function(err,val){
+        if(!err&&val){try{Object.assign(state,JSON.parse(val));updateUI();}catch(e){}}
+      });
+    }catch(e){}
+  }
+  updateUI();
+}
 
 var last=performance.now(),saveTimer=0;
 function loop(now){
   var dt=Math.min((now-last)/1000,0.1);last=now;
   update(dt);render();
-  saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save()}
-  requestAnimationFrame(loop);
-}
-
-resize();hero.x=0;hero.targetX=0;load();updateUI();requestAnimationFrame(loop);
-})();
-</script>
-</body>
-</html>
+  saveTimer+=dt;if(saveTimer>SAVE_INTER
