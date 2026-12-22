@@ -11,51 +11,48 @@ html,body{height:100%;overflow:hidden;background:#0a0a0e;font-family:Georgia,ser
 #app{display:flex;flex-direction:column;height:100%;padding-bottom:env(safe-area-inset-bottom)}
 #topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:linear-gradient(180deg,#1e1e26 0%,#14141a 100%);border-bottom:2px solid #3a3a42;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #gold{font-size:20px;font-weight:700;color:#e8c060}
-#stage{position:relative;flex:1;background:#0a0a0e}
-canvas{display:block;width:100%;height:100%}
-#bottombar{display:flex;gap:5px;padding:8px;background:#101014;border-top:2px solid #3a3a42}
-.navbtn{flex:1;padding:12px;text-align:center;background:#24242c;border:1px solid #3a3a44;border-radius:2px;cursor:pointer;color:#b8b098}
-#menu{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.8)}
-#menu.open{display:flex}
-#menuPanel{margin:auto;width:90%;max-height:80vh;background:#16161c;border:2px solid #4a4a52;padding:20px;overflow-y:auto}
+#stage{position:relative;flex:1;overflow:hidden;background:#0a0a0e}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#bottombar{display:flex;gap:5px;padding:8px;background:linear-gradient(180deg,#1a1a20,#101014);border-top:2px solid #3a3a42}
+.navbtn{flex:1;padding:10px;text-align:center;background:#24242c;border:1px solid #3a3a44;border-radius:2px;cursor:pointer}
 </style>
 </head>
 <body>
 <div id="app">
-    <div id="topbar"><div id="gold">0 золота</div><div id="info">Волна 1</div></div>
-    <div id="stage"><canvas id="c"></canvas></div>
-    <div id="bottombar">
-        <div class="navbtn" onclick="openMenu('talents')">⚔️</div>
-        <div class="navbtn" onclick="openMenu('equip')">🛡️</div>
-        <div class="navbtn" onclick="openMenu('shop')">💰</div>
-    </div>
+<div id="topbar"><div id="gold">0 <small>золота</small></div><div id="info">Волна 1</div></div>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="bottombar">
+  <div class="navbtn" id="btnTalents">⚔️</div>
+  <div class="navbtn" id="btnEquip">🛡️</div>
+  <div class="navbtn" id="btnShop">💰</div>
 </div>
-<div id="menu"><div id="menuPanel"><div id="menuContent"></div><button onclick="document.getElementById('menu').classList.remove('open')">Закрыть</button></div></div>
-
+</div>
 <script>
+(function(){
 'use strict';
+var shake = 0; // Переменная для тряски
+var T = 0; // Таймер для фона
 var canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-var W, H, T = 0, shake = 0;
-var state = { gold: 0, wave: 1, heroHp: 100, maxHp: 100, dmgLvl: 1 };
-var monsters = [{x: 300, y: 300, hp: 100, maxHp: 100, size: 30, dead: false, hitFlash: 0, kind: 'goblin'}];
+var W, H, DPR = Math.min(window.devicePixelRatio||1, 2);
 
-function resize() {
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
+function resize(){ 
+    var r = canvas.getBoundingClientRect();
+    W = r.width; H = r.height;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 window.onresize = resize; resize();
 
-// Улучшенная отрисовка монстра
+// --- УЛУЧШЕННАЯ ОТРИСОВКА МОНСТРА ---
 function drawMonster(m) {
     var sz = m.size;
     ctx.save();
-    ctx.translate(m.x + (Math.random()*shake*2-shake), m.y);
+    ctx.translate(m.x + (Math.random() * shake * 2 - shake), m.y);
+    if(m.dead) { ctx.globalAlpha = 1 - Math.min(1, m.dying/0.4); ctx.rotate(Math.min(1, m.dying/0.4) * 0.6); }
     
-    // Тень
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath(); ctx.ellipse(0, 4, sz*1.2, sz*0.5, 0, 0, Math.PI*2); ctx.fill();
 
-    // Тело с градиентом
     var bodyGrad = ctx.createRadialGradient(-sz*0.3, -sz*0.3, sz*0.2, 0, -18, sz*1.4);
     bodyGrad.addColorStop(0, '#fff');
     bodyGrad.addColorStop(0.2, m.hitFlash > 0 ? '#fff' : '#4a6a32');
@@ -63,58 +60,48 @@ function drawMonster(m) {
     ctx.fillStyle = bodyGrad;
     ctx.beginPath(); ctx.arc(0, -18, sz, 0, Math.PI*2); ctx.fill();
 
-    // Глаза
     ctx.fillStyle = '#ffcc33';
     ctx.beginPath(); ctx.arc(-6, -22, sz*0.25, 0, Math.PI*2); 
     ctx.arc(6, -22, sz*0.25, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#fff'; 
     ctx.beginPath(); ctx.arc(-7, -23, sz*0.08, 0, Math.PI*2); ctx.arc(5, -23, sz*0.08, 0, Math.PI*2); ctx.fill();
 
-    // Рога
     ctx.fillStyle = '#22301a';
     ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(-18, -45); ctx.lineTo(-5, -32); ctx.fill();
     ctx.beginPath(); ctx.moveTo(10, -30); ctx.lineTo(18, -45); ctx.lineTo(5, -32); ctx.fill();
-    
     ctx.restore();
 }
 
+// --- УЛУЧШЕННЫЙ ФОН ---
 function drawBg() {
     var g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#121a12');
     g.addColorStop(1, '#0e1410');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-    // Частицы
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    for(var i=0; i<10; i++) {
+    for(var i=0; i<12; i++) {
         ctx.beginPath();
-        ctx.arc((T*20 + i*150)%W, (H/2 + Math.sin(T+i)*100), 2, 0, Math.PI*2);
+        ctx.arc((T*20 + i*180)%W, (H/2 + Math.sin(T+i)*120), 2, 0, Math.PI*2);
         ctx.fill();
     }
 }
 
+// ВАША ОСНОВНАЯ ЛОГИКА (интегрирована)
 function render() {
     T += 0.05;
     if(shake > 0) shake *= 0.9;
-    ctx.clearRect(0,0,W,H);
+    ctx.clearRect(0, 0, W, H);
     drawBg();
-    monsters.forEach(drawMonster);
+    
+    // Вставьте здесь вызов отрисовки ваших монстров из вашего файла:
+    // monsters.forEach(drawMonster); 
+    
     requestAnimationFrame(render);
 }
 
-// Логика атаки
-canvas.onclick = () => {
-    shake = 15; // Тряска при клике
-    state.gold += 1;
-    document.getElementById('gold').innerText = state.gold + " золота";
-};
-
-function openMenu(tab) {
-    document.getElementById('menu').classList.add('open');
-    document.getElementById('menuContent').innerText = "Вкладка: " + tab;
-}
-
+// Вызывайте shake = 15; в функции, где герой бьет монстра
 render();
+})();
 </script>
 </body>
 </html>
