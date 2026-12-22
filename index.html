@@ -84,7 +84,7 @@ if(tg){try{tg.ready();tg.expand();}catch(e){}}
 var BASE_DMG=5,BASE_HP=100,HP_STEP=25,AGI_STEP=0.012,AGI_MAX=0.35;
 var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
-var SAVE_KEY='otecgames_strannik_v24';
+var SAVE_KEY='otecgames_strannik_v25';
 
 var WEAPONS=[
  {icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
@@ -202,6 +202,7 @@ function spawnParticles(x,y,color,count){
     particles.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:0.5+Math.random()*0.4,maxLife:0.9,color:color,r:2+Math.random()*2});}
 }
 
+// === ГЕРОЙ ===
 var HERO_SPR={
   prefix:'Knight_03__',
   anims:{
@@ -209,7 +210,7 @@ var HERO_SPR={
     run:{name:'RUN',frames:10,fps:12,loop:true},
     walk:{name:'WALK',frames:10,fps:10,loop:true},
     attack:{name:'ATTACK',frames:10,fps:20,loop:false},
-    hurt:{name:'HURT',frames:10,fps:14,loop:false},
+    hurt:{name:'HURT',frames:10,fps:14,loop:9},
     jump:{name:'JUMP',frames:10,fps:12,loop:false},
     die:{name:'DIE',frames:10,fps:10,loop:false}
   },
@@ -233,6 +234,13 @@ var WEAPON_IMG={};
   WEAPONS.forEach(function(w){var im=new Image();im.src='sprites/'+w.tile;WEAPON_IMG[w.tile]=im;});
 })();
 
+function countLoaded(){
+  var total=0,ok=0;
+  Object.keys(HERO_FRAMES).forEach(function(st){
+    HERO_FRAMES[st].forEach(function(im){total++; if(im&&im.complete&&im.width>0)ok++;});
+  });
+  return ok+'/'+total;
+}
 function firstLoadedFrame(){
   var order=['idle','attack','die','run','walk','hurt'];
   for(var k=0;k<order.length;k++){
@@ -264,23 +272,7 @@ function drawHeroAnim(st,x,y,flip,alpha){
   ctx.translate(x,y);
   if(flip)ctx.scale(-1,1);
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,2,w*0.35,5,0,0,Math.PI*2);ctx.fill();
-  var chestLvl=state.chestLvl||0;
-  ctx.filter=chestLvl>0?'hue-rotate('+(chestLvl*18)+'deg) saturate('+(1+chestLvl*0.08)+')':'none';
   ctx.drawImage(img,-w/2,-h,w,h);
-  ctx.filter='none';
-
-  var wobj=weapon(),wimg=WEAPON_IMG[wobj.tile];
-  if(wimg&&wimg.complete&&wimg.width>0&&st!=='die'){
-    var hx=w*0.28,hy=-h*0.45,angle=-0.6;
-    if(st==='attack'){
-      var k=Math.min(1,hero.animT*def.fps/def.frames);
-      angle=-0.6+Math.sin(k*Math.PI)*1.4;
-    }
-    ctx.save();ctx.translate(hx,hy);ctx.rotate(angle);
-    var ws=s*0.9;
-    ctx.drawImage(wimg,0,-wimg.height*ws*0.5,wimg.width*ws,wimg.height*ws);
-    ctx.restore();
-  }
   ctx.restore();
   return true;
 }
@@ -446,11 +438,8 @@ function paintHero(c,cx,cy,s,sw){
 function drawHero(){
   var alpha=hero.dodgeFlash>0?0.6:1;
   var sw=hero.swing>0?Math.sin((1-hero.swing/0.18)*Math.PI):0;
-  // 1) ВСЕГДА рисуем вектор (гарантированно виден)
   ctx.save();paintHero(ctx,hero.x,hero.y,1,sw);ctx.restore();
-  // 2) ПОВЕРХ — PNG-спрайт, если загрузился
   drawHeroAnim(hero.anim,hero.x,hero.y,false,alpha);
-  // 3) HP
   ctx.save();ctx.translate(hero.x,hero.y);
   var bw=44,ra=Math.max(0,heroHpShown/state.maxHp);
   ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(-bw/2,-70,bw,6);
@@ -482,6 +471,9 @@ function render(){
   ctx.textAlign='center';ctx.font='bold 14px Georgia,serif';ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=4;
   for(var i=0;i<texts.length;i++){var f=texts[i];ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y)}
   ctx.shadowBlur=0;ctx.globalAlpha=1;
+  // отладочный счётчик кадров
+  ctx.textAlign='right';ctx.font='11px monospace';ctx.fillStyle='rgba(200,200,180,.75)';
+  ctx.fillText('Knight: '+countLoaded(), W-8, 18);
 }
 
 var goldEl=document.getElementById('gold'),infoEl=document.getElementById('info');
