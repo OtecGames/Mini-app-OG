@@ -84,7 +84,7 @@ if(tg){try{tg.ready();tg.expand();}catch(e){}}
 var BASE_DMG=5,BASE_HP=100,HP_STEP=25,AGI_STEP=0.012,AGI_MAX=0.35;
 var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
-var SAVE_KEY='otecgames_strannik_v22';
+var SAVE_KEY='otecgames_strannik_v23';
 
 var WEAPONS=[
  {icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
@@ -202,7 +202,7 @@ function spawnParticles(x,y,color,count){
     particles.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:0.5+Math.random()*0.4,maxLife:0.9,color:color,r:2+Math.random()*2});}
 }
 
-// === АНИМИРОВАННЫЙ ГЕРОЙ KNIGHT_03 ===
+// === ГЕРОЙ KNIGHT_03 С FALLBACK ===
 var HERO_SPR={
   prefix:'Knight_03__',
   anims:{
@@ -234,20 +234,34 @@ var WEAPON_IMG={};
   WEAPONS.forEach(function(w){var im=new Image();im.src='sprites/'+w.tile;WEAPON_IMG[w.tile]=im;});
 })();
 
+// находит первый загруженный кадр из любого набора
+function firstLoadedFrame(){
+  var order=['idle','attack','die','run','walk','hurt'];
+  for(var k=0;k<order.length;k++){
+    var arr=HERO_FRAMES[order[k]];
+    if(!arr)continue;
+    for(var i=0;i<arr.length;i++){
+      if(arr[i]&&arr[i].complete&&arr[i].width>0) return arr[i];
+    }
+  }
+  return null;
+}
+
 function drawHeroAnim(st,x,y,flip,alpha){
   var def=HERO_SPR.anims[st]||HERO_SPR.anims.idle;
   var frames=HERO_FRAMES[st]||HERO_FRAMES.idle;
-  if(!frames||!frames.length)return false;
-
-  var idx;
-  if(def.loop){
-    idx=Math.floor(T*def.fps)%frames.length;
-  }else{
-    var f=Math.floor(hero.animT*def.fps);
-    idx=Math.min(frames.length-1,f);
+  var img=null;
+  if(frames&&frames.length){
+    var idx;
+    if(def.loop)idx=Math.floor(T*def.fps)%frames.length;
+    else idx=Math.min(frames.length-1,Math.floor(hero.animT*def.fps));
+    img=frames[idx];
   }
-  var img=frames[idx];
-  if(!img||!img.complete||img.width===0)return false;
+  if(!img||!img.complete||img.width===0){
+    // fallback: любой доступный кадр
+    img=firstLoadedFrame();
+  }
+  if(!img||!img.complete||img.width===0) return false;
 
   var s=HERO_SPR.scale,w=img.width*s,h=img.height*s;
   ctx.save();
@@ -255,12 +269,12 @@ function drawHeroAnim(st,x,y,flip,alpha){
   ctx.translate(x,y);
   if(flip)ctx.scale(-1,1);
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,2,w*0.35,5,0,0,Math.PI*2);ctx.fill();
-
   var chestLvl=state.chestLvl||0;
   ctx.filter=chestLvl>0?'hue-rotate('+(chestLvl*18)+'deg) saturate('+(1+chestLvl*0.08)+')':'none';
   ctx.drawImage(img,-w/2,-h,w,h);
   ctx.filter='none';
 
+  // оружие поверх — только если загружено
   var wobj=weapon(),wimg=WEAPON_IMG[wobj.tile];
   if(wimg&&wimg.complete&&wimg.width>0&&st!=='die'){
     var hx=w*0.28,hy=-h*0.45,angle=-0.6;
@@ -283,7 +297,7 @@ function update(dt){
   var h=heroStats();state.maxHp=h.maxHp;
   if(state.heroHp>state.maxHp)state.heroHp=state.maxHp;
   heroHpShown += (state.heroHp - heroHpShown)*Math.min(1,dt*8);
-  hero.y=H*0.78;
+  hero.y=H*0.76;
   if(hero.hitFlash>0)hero.hitFlash-=dt;
   if(hero.dodgeFlash>0)hero.dodgeFlash-=dt;
   hero.moving=false;
@@ -292,9 +306,7 @@ function update(dt){
     hero.animT+=dt;
     var adef=HERO_SPR.anims[hero.anim];
     if(adef && hero.animT > adef.frames/adef.fps){
-      hero.animLocked=false;
-      hero.anim='idle';
-      hero.animT=0;
+      hero.animLocked=false; hero.anim='idle'; hero.animT=0;
     }
   }else{
     hero.anim = hero.moving ? 'run' : 'idle';
@@ -536,7 +548,9 @@ function buildEquipTab(){
     grd.addColorStop(0,'rgba(232,192,96,0.10)');grd.addColorStop(1,'rgba(0,0,0,0)');
     c.fillStyle=grd;c.fillRect(0,0,r.width,r.height);
     c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(r.width/2,r.height*0.88,r.width*0.25,10,0,0,Math.PI*2);c.fill();
-    paintHero(c,r.width/2,r.height*0.76,2.0,0.35);
+    var img=firstLoadedFrame();
+    if(img){var s=2.6,w=img.width*s,h=img.height*s;c.drawImage(img,r.width/2-w/2,r.height*0.8-h,w,h);}
+    else paintHero(c,r.width/2,r.height*0.76,2.0,0.35);
   },30);
 }
 function renderMenu(){
