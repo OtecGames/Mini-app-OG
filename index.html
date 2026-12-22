@@ -5,88 +5,96 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
     <title>OtecGames — Странник</title>
     <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #0a0a0e; overflow: hidden; font-family: sans-serif; }
-        #app { display: flex; flex-direction: column; width: 100%; height: 100%; }
-        #topbar { padding: 10px; background: #1a1a20; color: #e8c060; font-weight: bold; border-bottom: 2px solid #3a3a42; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #0a0a0e; color: #d8cfb8; font-family: sans-serif; overflow: hidden; }
+        #app { display: flex; flex-direction: column; height: 100%; }
+        #topbar { padding: 15px; background: #1a1a20; border-bottom: 2px solid #3a3a42; display: flex; justify-content: space-between; }
         #stage { flex: 1; position: relative; }
         canvas { display: block; width: 100%; height: 100%; }
-        #bottombar { height: 60px; background: #1a1a20; display: flex; border-top: 2px solid #3a3a42; }
-        .navbtn { flex: 1; display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; }
+        #bottombar { height: 70px; background: #1a1a20; display: flex; border-top: 2px solid #3a3a42; }
+        .navbtn { flex: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; border-right: 1px solid #3a3a42; font-weight: bold; }
+        .navbtn:active { background: #2a2a32; }
+        #menu { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 10; padding: 20px; }
     </style>
 </head>
 <body>
 <div id="app">
-    <div id="topbar">Золото: <span id="gold">0</span> | Волна: <span id="wave">1</span></div>
+    <div id="topbar">
+        <div>Золото: <span id="gold">0</span></div>
+        <div>Волна: <span id="wave">1</span></div>
+    </div>
     <div id="stage"><canvas id="c"></canvas></div>
     <div id="bottombar">
-        <div class="navbtn" onclick="state.gold += 100">Атака</div>
-        <div class="navbtn" onclick="alert('Меню')">Меню</div>
+        <div class="navbtn" onclick="attack()">АТАКА</div>
+        <div class="navbtn" onclick="toggleMenu()">МЕНЮ</div>
     </div>
 </div>
+<div id="menu" onclick="toggleMenu()"><h2>МЕНЮ</h2><p>Тут будут улучшения скоро...</p></div>
 
 <script>
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     let W, H, shake = 0;
-    let state = { gold: 0, wave: 1, heroHp: 100, maxHp: 100 };
-    let monsters = [{ x: 300, y: 300, hp: 50, maxHp: 50 }];
+    let state = { gold: 0, wave: 1 };
+    let monster = { x: 0, y: 0, hp: 100, maxHp: 100, alive: true };
 
     function resize() {
         W = canvas.width = canvas.offsetWidth;
         H = canvas.height = canvas.offsetHeight;
+        monster.x = W - 150;
+        monster.y = H / 2 - 50;
     }
     window.addEventListener('resize', resize);
     resize();
 
-    function draw() {
-        // Тряска
-        if (shake > 0) shake *= 0.9;
-        
-        ctx.clearRect(0, 0, W, H);
-        ctx.save();
-        if (shake > 0.5) ctx.translate(Math.random() * shake - shake / 2, Math.random() * shake - shake / 2);
+    function attack() {
+        if (!monster.alive) return;
+        monster.hp -= 20;
+        shake = 15;
+        if (monster.hp <= 0) {
+            monster.alive = false;
+            state.gold += 50;
+            state.wave += 1;
+            setTimeout(() => {
+                monster.hp = 100 + (state.wave * 20);
+                monster.maxHp = monster.hp;
+                monster.alive = true;
+            }, 1000);
+        }
+        updateUI();
+    }
 
-        // Фон
-        ctx.fillStyle = '#0a0a0e';
-        ctx.fillRect(0, 0, W, H);
+    function toggleMenu() {
+        const m = document.getElementById('menu');
+        m.style.display = m.style.display === 'block' ? 'none' : 'block';
+    }
 
-        // Герой
-        ctx.fillStyle = '#5a8aaa';
-        ctx.fillRect(50, H - 150, 50, 100);
-
-        // Монстры
-        monsters.forEach(m => {
-            ctx.fillStyle = '#a84a4a';
-            ctx.fillRect(m.x, m.y, 50, 50);
-            ctx.fillStyle = 'red';
-            ctx.fillRect(m.x, m.y - 10, 50 * (m.hp / m.maxHp), 5);
-        });
-
-        ctx.restore();
-
-        // UI
+    function updateUI() {
         document.getElementById('gold').innerText = state.gold;
         document.getElementById('wave').innerText = state.wave;
     }
 
-    function update() {
-        // Логика удара (пример: клик по монстру)
-        monsters.forEach(m => {
-            if (Math.random() < 0.02) {
-                m.hp -= 5;
-                shake = 10; // Эффект тряски
-                if (m.hp <= 0) m.hp = m.maxHp;
-            }
-        });
+    function draw() {
+        if (shake > 0) shake *= 0.9;
+        ctx.clearRect(0, 0, W, H);
+        ctx.save();
+        if (shake > 0.5) ctx.translate(Math.random() * shake - shake/2, Math.random() * shake - shake/2);
+
+        // Монстр
+        if (monster.alive) {
+            ctx.fillStyle = '#a84a4a';
+            ctx.fillRect(monster.x, monster.y, 100, 100);
+            // Шкала здоровья
+            ctx.fillStyle = '#333';
+            ctx.fillRect(monster.x, monster.y - 20, 100, 10);
+            ctx.fillStyle = '#ff3333';
+            ctx.fillRect(monster.x, monster.y - 20, 100 * (monster.hp / monster.maxHp), 10);
+        }
+
+        ctx.restore();
+        requestAnimationFrame(draw);
     }
 
-    function loop() {
-        update();
-        draw();
-        requestAnimationFrame(loop);
-    }
-
-    loop();
+    draw();
 </script>
 </body>
 </html>
