@@ -91,6 +91,7 @@ window.addEventListener('resize',resize);setTimeout(resize,100);setTimeout(resiz
 
 var hero={x:0,y:0,targetX:0,atkTimer:0,swing:0,hitFlash:0};
 var monsters=[],goldP=[],texts=[],groupSpawned=false;
+var waveTransition=false;
 var heroHpShown=BASE_HP;
 
 function heroStats(){
@@ -134,11 +135,40 @@ function update(dt){
   heroHpShown += (state.heroHp - heroHpShown) * Math.min(1, dt*8);
 
   hero.y=H*0.72;
-  hero.targetX=Math.min(W*0.38,hero.targetX+h.speed*dt*0.15);
-  if(hero.x<hero.targetX)hero.x=Math.min(hero.targetX,hero.x+h.speed*dt);
   if(hero.hitFlash>0)hero.hitFlash-=dt;
 
-  if(!groupSpawned&&monsters.length===0)spawnGroup();
+  if(waveTransition){
+    hero.x += (h.speed*dt*60 + 400*dt);
+    if(hero.x > W + 60){
+      waveTransition=false;
+      state.wave++;
+      groupSpawned=false;
+      state.heroHp=heroStats().maxHp;
+      hero.x=-60;
+      var waveBonus = 5 + Math.floor(state.wave*1.5);
+      state.gold += waveBonus;
+      updateUI();
+      texts.push({x:W*0.5,y:H*0.35,text:'Волна '+state.wave+' — +'+waveBonus+' золота',life:1.1,color:'#7fe07f'});
+    }
+  }else{
+    var aliveNow=monsters.filter(function(m){return!m.dead});
+    var nearestNow=null;
+    for(var ni=0;ni<aliveNow.length;ni++){
+      if(!nearestNow||aliveNow[ni].x<nearestNow.x)nearestNow=aliveNow[ni];
+    }
+    if(nearestNow){
+      var stopDist=nearestNow.isBoss?60:48;
+      var dx=nearestNow.x-hero.x;
+      if(dx>stopDist){
+        hero.x+=h.speed*dt*60;
+        if(hero.x>nearestNow.x-stopDist)hero.x=nearestNow.x-stopDist;
+      }
+    }else{
+      if(hero.x>0)hero.x=Math.max(0,hero.x-h.speed*dt*60);
+    }
+  }
+
+  if(!groupSpawned&&monsters.length===0&&!waveTransition)spawnGroup();
 
   var alive=monsters.filter(function(m){return!m.dead});
   var nearest=null;
@@ -148,7 +178,7 @@ function update(dt){
     var m=monsters[i];if(m.dead)continue;
     var dist=m.x-hero.x,stopD=m.isBoss?46:34;
     if(m===nearest&&dist<=stopD){
-      m.x=hero.x+stopD;m.atkTimer-=dt;
+      m.atkTimer-=dt;
       if(m.atkTimer<=0){
         m.atkTimer=1.0;
         state.heroHp-=m.dmg;hero.hitFlash=0.15;
@@ -157,6 +187,7 @@ function update(dt){
           state.heroHp=state.maxHp;
           hero.x=0;hero.targetX=0;
           monsters=[];goldP=[];groupSpawned=false;
+          waveTransition=false;
           texts.push({x:W*0.3,y:H*0.5,text:'Герой пал! Волна заново',life:1.2,color:'#ff4444'});
           break;
         }
@@ -195,13 +226,8 @@ function update(dt){
   monsters=monsters.filter(function(m){return!m.dead});
 
   if(monsters.length===0&&groupSpawned){
-    state.wave++;
-    var waveBonus = 5 + Math.floor(state.wave*1.5);
-    state.gold += waveBonus;
-    updateUI();
     groupSpawned=false;
-    state.heroHp=heroStats().maxHp;
-    texts.push({x:W*0.5,y:H*0.35,text:'Волна '+state.wave+' — +'+waveBonus+' золота',life:1.1,color:'#7fe07f'});
+    waveTransition=true;
   }
 
   for(var i=0;i<goldP.length;i++)goldP[i].t+=dt;
