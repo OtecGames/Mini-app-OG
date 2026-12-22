@@ -16,22 +16,22 @@ html,body{height:100%;overflow:hidden;background:#0a0a0e;font-family:Georgia,ser
 #stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a0a0e}
 canvas{display:block;width:100%;height:100%}
 #bottombar{display:flex;gap:6px;padding:8px 10px;background:linear-gradient(#14110a,#0c0a06);border-top:2px solid #3a2e18}
-.navbtn{flex:1;padding:9px 4px;text-align:center;font-size:11px;font-weight:600;color:#c8b888;background:linear-gradient(#241e12,#15110a);border:1px solid #4a3a1e;border-radius:6px;cursor:pointer}
+.navbtn{flex:1;padding:9px 4px;display:flex;align-items:center;justify-content:center;color:#c8b888;background:linear-gradient(#241e12,#15110a);border:1px solid #4a3a1e;border-radius:6px;cursor:pointer}
+.navbtn svg{width:24px;height:24px;fill:currentColor}
+.navbtn:active{transform:scale(.95)}
 #menu{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.72)}
 #menu.open{display:flex}
 #menuPanel{margin:auto;width:calc(100% - 20px);max-height:82vh;display:flex;flex-direction:column;background:linear-gradient(#1a160e,#100d08);border:2px solid #5a4620;border-radius:10px;overflow:hidden}
 #menuHeader{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:linear-gradient(#2a2012,#1a1409);border-bottom:1px solid #4a3a1e}
 #menuTitle{font-size:16px;font-weight:700;color:#e8c060}
 #menuClose{font-size:22px;color:#9a8a60;cursor:pointer;padding:0 6px}
-#menuTabs{display:flex;border-bottom:1px solid #3a2e18;background:#120f08}
-.tab{flex:1;text-align:center;padding:10px 2px;font-size:10px;cursor:pointer;color:#7a6e50;border-bottom:2px solid transparent}
-.tab.active{color:#e8c060;border-bottom-color:#c8a040}
 #menuContent{padding:12px 14px;overflow-y:auto}
-.item{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#201a10,#16120a);border:1px solid #3a2e18;border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(#201a10,#16120a);border:1px solid #3a2e18;border-radius:6px;padding:10px 12px;margin-bottom:8px}
 .item .t{font-size:13px;font-weight:700;color:#e0d4b0}
 .item .d{font-size:11px;color:#8a7e60;margin-top:2px;font-style:italic}
 .item button{padding:7px 14px;border-radius:5px;border:1px solid #5a4620;font-weight:600;font-size:12px;color:#1a1408;background:linear-gradient(#e8c060,#a07a20);cursor:pointer}
 .item button:disabled{background:linear-gradient(#2a2418,#1a160e);color:#5a5238;border-color:#332a18}
+.item-icon{width:40px;height:40px;min-width:40px;display:flex;align-items:center;justify-content:center;font-size:24px;border-radius:8px;background:rgba(255,215,0,.08);border:1px solid #3a2e18}
 .stat-row{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px dashed rgba(120,100,60,.25)}
 .stat-row span:first-child{color:#9a8e70}
 .stat-row span:last-child{color:#e8c060;font-weight:700}
@@ -56,22 +56,25 @@ canvas{display:block;width:100%;height:100%}
 <div id="topbar"><div id="gold">0 <small>золота</small></div><div id="info">Волна 1<br>Тёмный лес</div></div>
 <div id="stage"><canvas id="c"></canvas></div>
 <div id="bottombar">
-<div class="navbtn" id="btnTalents">Таланты</div>
-<div class="navbtn" id="btnEquip">Снаряжение</div>
-<div class="navbtn" id="btnShop">Лавка</div>
-<div class="navbtn" id="btnDaily">Бонус</div>
-<div class="navbtn" id="btnStats">Статы</div>
+  <div class="navbtn" id="btnTalents" aria-label="Таланты">
+    <svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+  </div>
+  <div class="navbtn" id="btnEquip" aria-label="Снаряжение">
+    <svg viewBox="0 0 24 24"><path d="M12 2l7 3v5c0 5-3.5 9-7 12-3.5-3-7-7-7-12V5l7-3zm0 3l-4 1.8V10c0 3.5 2 6.5 4 8.7 2-2.2 4-5.2 4-8.7V6.8L12 5z"/></svg>
+  </div>
+  <div class="navbtn" id="btnShop" aria-label="Лавка">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 3H5.5L4 7zm1 4h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8zm3 2v6h2v-6H8zm4 0v6h2v-6h-2z"/></svg>
+  </div>
+  <div class="navbtn" id="btnDaily" aria-label="Бонус">
+    <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 6.9L12 17.7 5.8 21l1.2-6.9-5-4.9 7.1-.9L12 2z"/></svg>
+  </div>
+  <div class="navbtn" id="btnStats" aria-label="Статы">
+    <svg viewBox="0 0 24 24"><path d="M4 20h3V10H4v10zm6.5 0h3V4h-3v16zm6.5 0h3v-7h-3v7z"/></svg>
+  </div>
 </div>
 </div>
 <div id="menu"><div id="menuPanel">
 <div id="menuHeader"><div id="menuTitle">Меню</div><div id="menuClose">×</div></div>
-<div id="menuTabs">
-<div class="tab" data-tab="talents">Таланты</div>
-<div class="tab" data-tab="equip">Снаряж.</div>
-<div class="tab" data-tab="shop">Лавка</div>
-<div class="tab" data-tab="daily">Бонус</div>
-<div class="tab" data-tab="stats">Статы</div>
-</div>
 <div id="menuContent"></div>
 </div></div>
 <script>
@@ -86,45 +89,40 @@ var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
 var SAVE_KEY='otecgames_strannik_v11';
 
-// Оружие: dmg-множитель, speed (уд/с), внешний вид
 var WEAPONS=[
- {name:'Деревянный меч',dmg:1,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26},
- {name:'Железный меч',dmg:2,speed:1.4,color:'#4a4a5a',blade:'#dfe4f0',len:30},
- {name:'Стальной клинок',dmg:4,speed:1.6,color:'#3a4a6a',blade:'#a0c0ff',len:34},
- {name:'Рунический клинок',dmg:8,speed:1.9,color:'#5a2a6a',blade:'#ff80ff',len:38},
- {name:'Пламенный меч',dmg:16,speed:2.2,color:'#7a2a1a',blade:'#ffcc66',len:42}
+ {icon:'🗡️',name:'Деревянный меч',dmg:1,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26},
+ {icon:'⚔️',name:'Железный меч',dmg:2,speed:1.4,color:'#4a4a5a',blade:'#dfe4f0',len:30},
+ {icon:'🔪',name:'Стальной клинок',dmg:4,speed:1.6,color:'#3a4a6a',blade:'#a0c0ff',len:34},
+ {icon:'✦',name:'Рунический клинок',dmg:8,speed:1.9,color:'#5a2a6a',blade:'#ff80ff',len:38},
+ {icon:'🔥',name:'Пламенный меч',dmg:16,speed:2.2,color:'#7a2a1a',blade:'#ffcc66',len:42}
 ];
-// Шлемы: бонус к уклонению, цвет
 var HELMETS=[
- {name:'Нет шлема',dodge:0,color:'#232a4a',trim:'#3a4a6a'},
- {name:'Кожаный шлем',dodge:0.02,color:'#4a3a2a',trim:'#6a5a3a'},
- {name:'Железный шлем',dodge:0.04,color:'#3a4a5a',trim:'#5a6a7a'},
- {name:'Стальной шлем',dodge:0.06,color:'#2a3a4a',trim:'#4a6a8a'},
- {name:'Шлем героя',dodge:0.09,color:'#1a1a2e',trim:'#e8c060'}
+ {icon:'🚫',name:'Нет шлема',dodge:0,color:'#232a4a',trim:'#3a4a6a'},
+ {icon:'🧢',name:'Кожаный шлем',dodge:0.02,color:'#4a3a2a',trim:'#6a5a3a'},
+ {icon:'⛑️',name:'Железный шлем',dodge:0.04,color:'#3a4a5a',trim:'#5a6a7a'},
+ {icon:'🪖',name:'Стальной шлем',dodge:0.06,color:'#2a3a4a',trim:'#4a6a8a'},
+ {icon:'👑',name:'Шлем героя',dodge:0.09,color:'#1a1a2e',trim:'#e8c060'}
 ];
-// Нагрудники: множитель HP, цвет
 var CHESTS=[
- {name:'Лёгкая куртка',hp:1,color:'#2e3a5e',trim:'#3e4a6e'},
- {name:'Кожаная броня',hp:2,color:'#4a3a2a',trim:'#6a5a3a'},
- {name:'Железная броня',hp:4,color:'#3a4a5a',trim:'#5a6a7a'},
- {name:'Стальная броня',hp:8,color:'#2a3a4a',trim:'#4a6a8a'},
- {name:'Доспехи героя',hp:16,color:'#1a1a2e',trim:'#e8c060'}
+ {icon:'👕',name:'Лёгкая куртка',hp:1,color:'#2e3a5e',trim:'#3e4a6e'},
+ {icon:'🦺',name:'Кожаная броня',hp:2,color:'#4a3a2a',trim:'#6a5a3a'},
+ {icon:'🛡️',name:'Железная броня',hp:4,color:'#3a4a5a',trim:'#5a6a7a'},
+ {icon:'🛡️',name:'Стальная броня',hp:8,color:'#2a3a4a',trim:'#4a6a8a'},
+ {icon:'🏆',name:'Доспехи героя',hp:16,color:'#1a1a2e',trim:'#e8c060'}
 ];
-// Поножи: бонус к HP (плоский), цвет
 var LEGS=[
- {name:'Нет поножей',hp:0,color:'#20263e',trim:'#2e3a5e'},
- {name:'Кожаные поножи',hp:15,color:'#3a2e1e',trim:'#5a4a2e'},
- {name:'Железные поножи',hp:40,color:'#2e3a4a',trim:'#4a5a6a'},
- {name:'Стальные поножи',hp:90,color:'#222e3e',trim:'#3a5a7a'},
- {name:'Поножи героя',hp:200,color:'#14141e',trim:'#c8a040'}
+ {icon:'🚫',name:'Нет поножей',hp:0,color:'#20263e',trim:'#2e3a5e'},
+ {icon:'👖',name:'Кожаные поножи',hp:15,color:'#3a2e1e',trim:'#5a4a2e'},
+ {icon:'👖',name:'Железные поножи',hp:40,color:'#2e3a4a',trim:'#4a5a6a'},
+ {icon:'👖',name:'Стальные поножи',hp:90,color:'#222e3e',trim:'#3a5a7a'},
+ {icon:'🏆',name:'Поножи героя',hp:200,color:'#14141e',trim:'#c8a040'}
 ];
-// Ботинки: бонус к скорости передвижения (множитель), цвет
 var BOOTS=[
- {name:'Нет ботинок',spd:1,color:'#20263e',trim:'#2e3a5e'},
- {name:'Кожаные ботинки',spd:1.08,color:'#3a2e1e',trim:'#5a4a2e'},
- {name:'Железные ботинки',spd:1.16,color:'#2e3a4a',trim:'#4a5a6a'},
- {name:'Стальные ботинки',spd:1.26,color:'#222e3e',trim:'#3a5a7a'},
- {name:'Ботинки героя',spd:1.4,color:'#14141e',trim:'#c8a040'}
+ {icon:'🚫',name:'Нет ботинок',spd:1,color:'#20263e',trim:'#2e3a5e'},
+ {icon:'🥾',name:'Кожаные ботинки',spd:1.08,color:'#3a2e1e',trim:'#5a4a2e'},
+ {icon:'🥾',name:'Железные ботинки',spd:1.16,color:'#2e3a4a',trim:'#4a5a6a'},
+ {icon:'🥾',name:'Стальные ботинки',spd:1.26,color:'#222e3e',trim:'#3a5a7a'},
+ {icon:'🏆',name:'Ботинки героя',spd:1.4,color:'#14141e',trim:'#c8a040'}
 ];
 
 var state={gold:0,dmgLvl:1,hpLvl:1,agiLvl:1,wave:1,kills:0,
@@ -322,28 +320,21 @@ function drawBg(){
   ctx.strokeStyle=l.accent;ctx.globalAlpha=0.25;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,hor+30);ctx.lineTo(W,hor+30);ctx.stroke();ctx.globalAlpha=1;
 }
 
-// Рисует героя в точке (cx, cy) с масштабом s (базовый 1 = бой)
 function paintHero(c, cx, cy, s, sw){
   var w=weapon(),hl=helmet(),ch=chest(),lg=legs(),bt=boots();
   c.save();c.translate(cx,cy);c.scale(s,s);
-  // тень
   c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.ellipse(0,4,22,6,0,0,Math.PI*2);c.fill();
-  // плащ/торс
   c.fillStyle=hero.hitFlash>0?'#ff8888':ch.color;
   c.beginPath();c.moveTo(-14,-34);c.quadraticCurveTo(-22,-10,-16,2);c.lineTo(12,2);c.quadraticCurveTo(18,-12,12,-34);c.closePath();c.fill();
   c.fillStyle=ch.trim;rr(-10,-38,20,26,4);c.fill();
-  // голова
   c.fillStyle='#d8b890';c.beginPath();c.arc(0,-48,10,0,Math.PI*2);c.fill();
-  // шлем
   c.fillStyle=hl.color;c.beginPath();c.arc(0,-50,11,Math.PI,Math.PI*2);c.fill();
   c.fillStyle=hl.trim;c.fillRect(-11,-50,22,3);
-  // ноги (поножи) и ботинки
   c.strokeStyle=lg.color;c.lineWidth=6;c.lineCap='round';
   c.beginPath();c.moveTo(-5,-14);c.lineTo(-6,0);c.stroke();
   c.beginPath();c.moveTo(5,-14);c.lineTo(6,0);c.stroke();
   c.fillStyle=bt.color;
   c.fillRect(-9,-2,7,6); c.fillRect(2,-2,7,6);
-  // меч
   c.save();c.translate(10,-30);c.rotate(-0.5+sw*1.4);
   c.strokeStyle=w.blade;c.lineWidth=3;c.beginPath();c.moveTo(0,0);c.lineTo(w.len,-8);c.stroke();
   c.strokeStyle=w.color;c.lineWidth=4;c.beginPath();c.moveTo(-2,2);c.lineTo(2,-2);c.stroke();
@@ -354,7 +345,6 @@ function paintHero(c, cx, cy, s, sw){
 function drawHero(){
   var sw=hero.swing>0?Math.sin((1-hero.swing/0.18)*Math.PI):0;
   paintHero(ctx, hero.x, hero.y, 1, sw);
-  // HP бар
   ctx.save();ctx.translate(hero.x,hero.y);
   var bw=44,ra=Math.max(0,heroHpShown/state.maxHp);
   ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(-bw/2,-72,bw,6);
@@ -413,7 +403,7 @@ function updateUI(){
 }
 
 var menu=document.getElementById('menu'),menuTitle=document.getElementById('menuTitle'),menuContent=document.getElementById('menuContent');
-var tabs=document.querySelectorAll('.tab'),currentTab='talents';
+var currentTab='talents';
 function openMenu(t){currentTab=t||'talents';menu.classList.add('open');renderMenu()}
 document.getElementById('btnTalents').onclick=function(){openMenu('talents')};
 document.getElementById('btnEquip').onclick=function(){openMenu('equip')};
@@ -422,7 +412,6 @@ document.getElementById('btnDaily').onclick=function(){openMenu('daily')};
 document.getElementById('btnStats').onclick=function(){openMenu('stats')};
 document.getElementById('menuClose').onclick=function(){menu.classList.remove('open')};
 menu.onclick=function(e){if(e.target===menu)menu.classList.remove('open')};
-tabs.forEach(function(t){t.onclick=function(){currentTab=t.dataset.tab;renderMenu()}});
 
 function buildEquipTab(){
   menuTitle.textContent='Снаряжение';
@@ -454,11 +443,10 @@ function buildEquipTab(){
                Legs:['Поножи',legs(),legs().hp>0?('HP +'+legs().hp):'Без бонуса'],
                Boots:['Ботинки',boots(),'Скорость ×'+boots().spd.toFixed(2)]};
       var info=map[key];
-      document.getElementById('equipInfo').innerHTML='<div><div class="t">'+info[0]+' — '+info[1].name+'</div><div class="d">'+info[2]+'</div></div>';
+      document.getElementById('equipInfo').innerHTML='<div class="item-icon">'+(info[1].icon||'')+'</div><div><div class="t">'+info[0]+' — '+info[1].name+'</div><div class="d">'+info[2]+'</div></div>';
     };
   });
 
-  // нарисовать модельку
   setTimeout(function(){
     var cvs=document.getElementById('equipCanvas');
     if(!cvs) return;
@@ -468,13 +456,10 @@ function buildEquipTab(){
     cvs.width=Math.floor(r.width*dpr);cvs.height=Math.floor(r.height*dpr);
     var c=cvs.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
     c.clearRect(0,0,r.width,r.height);
-    // фон-подсветка
     var grd=c.createRadialGradient(r.width/2,r.height*0.48,10,r.width/2,r.height*0.48,r.width*0.5);
     grd.addColorStop(0,'rgba(232,192,96,0.10)');grd.addColorStop(1,'rgba(0,0,0,0)');
     c.fillStyle=grd;c.fillRect(0,0,r.width,r.height);
-    // земля
     c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(r.width/2,r.height*0.86,r.width*0.25,10,0,0,Math.PI*2);c.fill();
-    // герой (крупно)
     paintHero(c, r.width/2, r.height*0.72, 2.1, 0.35);
   },30);
 }
@@ -486,15 +471,13 @@ function setSlot(id,name,bonus,empty){
 }
 
 function renderMenu(){
-  tabs.forEach(function(t){t.classList.toggle('active',t.dataset.tab===currentTab)});
-
   if(currentTab==='talents'){
     menuTitle.textContent='Таланты';
     var hs=heroStats();
     menuContent.innerHTML=
-      '<div class="item"><div><div class="t">Атака (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+hs.dmg+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div>'+
-      '<div class="item"><div><div class="t">Здоровье (ур. '+state.hpLvl+')</div><div class="d">Макс. HP: '+hs.maxHp+'</div></div><button id="mi-hp" '+(state.gold<hpCost()?'disabled':'')+'>'+hpCost()+'</button></div>'+
-      '<div class="item"><div><div class="t">Ловкость (ур. '+state.agiLvl+')</div><div class="d">Уклонение: '+(hs.dodge*100).toFixed(0)+'% (макс. '+(AGI_MAX*100).toFixed(0)+'%)</div></div><button id="mi-agi" '+(state.gold<agiCost()?'disabled':'')+'>'+agiCost()+'</button></div>';
+      '<div class="item"><div class="item-icon">⚔️</div><div style="flex:1"><div class="t">Атака (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+hs.dmg+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div>'+
+      '<div class="item"><div class="item-icon">❤️</div><div style="flex:1"><div class="t">Здоровье (ур. '+state.hpLvl+')</div><div class="d">Макс. HP: '+hs.maxHp+'</div></div><button id="mi-hp" '+(state.gold<hpCost()?'disabled':'')+'>'+hpCost()+'</button></div>'+
+      '<div class="item"><div class="item-icon">💨</div><div style="flex:1"><div class="t">Ловкость (ур. '+state.agiLvl+')</div><div class="d">Уклонение: '+(hs.dodge*100).toFixed(0)+'% (макс. '+(AGI_MAX*100).toFixed(0)+'%)</div></div><button id="mi-agi" '+(state.gold<agiCost()?'disabled':'')+'>'+agiCost()+'</button></div>';
     document.getElementById('mi-dmg').onclick=function(){if(state.gold>=dmgCost()){state.gold-=dmgCost();state.dmgLvl++;save();renderMenu();updateUI()}};
     document.getElementById('mi-hp').onclick=function(){if(state.gold>=hpCost()){state.gold-=hpCost();state.hpLvl++;save();renderMenu();updateUI()}};
     document.getElementById('mi-agi').onclick=function(){if(state.gold>=agiCost()){state.gold-=agiCost();state.agiLvl++;save();renderMenu();updateUI()}};
@@ -508,9 +491,9 @@ function renderMenu(){
     var boostLeft=boostActive?Math.ceil((state.boostUntil-Date.now())/1000):0;
     var html='';
     html+='<div class="section-title">Расходники</div>';
-    html+='<div class="item"><div><div class="t">Зелье лечения</div><div class="d">Восстанавливает 50% HP. В наличии: '+state.potions+'</div></div><button id="mi-potion" '+(state.gold<POTION_COST?'disabled':'')+'>'+POTION_COST+'</button></div>';
-    html+='<div class="item"><div><div class="t">Использовать зелье</div><div class="d">'+(state.potions>0?'+50% HP':'Нет зелий')+'</div></div><button id="mi-usepotion" '+(state.potions<=0?'disabled':'')+'>Выпить</button></div>';
-    html+='<div class="item"><div><div class="t">Ускоритель (×2 урон)</div><div class="d">'+(boostActive?'Активен ещё '+boostLeft+'с':'На 60 секунд')+'</div></div><button id="mi-boost" '+(state.gold<BOOST_COST||boostActive?'disabled':'')+'>'+BOOST_COST+'</button></div>';
+    html+='<div class="item"><div class="item-icon">🧪</div><div style="flex:1"><div class="t">Зелье лечения</div><div class="d">Восстанавливает 50% HP. В наличии: '+state.potions+'</div></div><button id="mi-potion" '+(state.gold<POTION_COST?'disabled':'')+'>'+POTION_COST+'</button></div>';
+    html+='<div class="item"><div class="item-icon">🍶</div><div style="flex:1"><div class="t">Использовать зелье</div><div class="d">'+(state.potions>0?'+50% HP':'Нет зелий')+'</div></div><button id="mi-usepotion" '+(state.potions<=0?'disabled':'')+'>Выпить</button></div>';
+    html+='<div class="item"><div class="item-icon">⚡</div><div style="flex:1"><div class="t">Ускоритель (×2 урон)</div><div class="d">'+(boostActive?'Активен ещё '+boostLeft+'с':'На 60 секунд')+'</div></div><button id="mi-boost" '+(state.gold<BOOST_COST||boostActive?'disabled':'')+'>'+BOOST_COST+'</button></div>';
 
     html+=shopSection('Оружие','weapon',WEAPONS,function(it){return 'Урон ×'+it.dmg+' · '+it.speed.toFixed(1)+' уд/с'});
     html+=shopSection('Шлемы','helmet',HELMETS,function(it){return it.dodge>0?('Уклонение +'+(it.dodge*100).toFixed(0)+'%'):'Без бонуса'});
@@ -534,7 +517,7 @@ function renderMenu(){
     var yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
     var newStreak=state.lastDaily===yesterday?state.streak+1:1;
     var reward=20+newStreak*10;
-    menuContent.innerHTML='<div class="item"><div><div class="t">Бонус дня</div><div class="d">Серия: '+newStreak+' дн. Награда: '+reward+' золота</div></div><button id="mi-daily" '+(can?'':'disabled')+'>'+(can?'Забрать':'Уже сегодня')+'</button></div>';
+    menuContent.innerHTML='<div class="item"><div class="item-icon">⭐</div><div style="flex:1"><div class="t">Бонус дня</div><div class="d">Серия: '+newStreak+' дн. Награда: '+reward+' золота</div></div><button id="mi-daily" '+(can?'':'disabled')+'>'+(can?'Забрать':'Уже сегодня')+'</button></div>';
     document.getElementById('mi-daily').onclick=function(){if(state.lastDaily!==today){state.gold+=reward;state.streak=newStreak;state.lastDaily=today;save();renderMenu();updateUI()}};
 
   }else if(currentTab==='stats'){
@@ -557,15 +540,16 @@ function renderMenu(){
   }
 }
 
+// Только следующий предмет, надетый не показываем
 function shopSection(title,kind,list,desc){
   var html='<div class="section-title">'+title+'</div>';
-  var cur=list[Math.min(state[kind+'Lvl'],list.length-1)];
-  var curBonus=desc(cur);
-  html+='<div class="item"><div><div class="t">'+cur.name+'</div><div class="d">'+curBonus+'</div></div><button disabled style="background:linear-gradient(#2a2418,#1a160e);color:#8a7e60;border-color:#332a18">Надето</button></div>';
-  var next=list[state[kind+'Lvl']+1];
+  var nextIdx=state[kind+'Lvl']+1;
+  var next=list[nextIdx];
   if(next){
     var cost=costOf(kind);
-    html+='<div class="item"><div><div class="t">'+next.name+'</div><div class="d">'+desc(next)+'</div></div><button id="mi-buy-'+kind+'" '+(state.gold<cost?'disabled':'')+'>'+cost+'</button></div>';
+    html+='<div class="item"><div class="item-icon">'+(next.icon||'')+'</div><div style="flex:1"><div class="t">'+next.name+'</div><div class="d">'+desc(next)+'</div></div><button id="mi-buy-'+kind+'" '+(state.gold<cost?'disabled':'')+'>'+cost+'</button></div>';
+  }else{
+    html+='<div class="item"><div class="item-icon">🏅</div><div style="flex:1"><div class="t">Максимальный уровень</div><div class="d">Все предметы этого типа уже куплены</div></div></div>';
   }
   return html;
 }
