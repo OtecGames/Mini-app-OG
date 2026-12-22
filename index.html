@@ -9,6 +9,7 @@
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; overflow:hidden; background:#12141c; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; color:#e8e8f0; }
   #app { display:flex; flex-direction:column; height:100%; padding-bottom:env(safe-area-inset-bottom); }
+
   #topbar {
     display:flex; justify-content:space-between; align-items:center;
     padding:10px 16px; background:#141620;
@@ -17,55 +18,101 @@
   #gold { font-size:22px; font-weight:700; color:#ffd35c; }
   #gold small { font-size:12px; color:#8a8fa3; font-weight:400; margin-left:4px; }
   #info { font-size:12px; color:#8a8fa3; text-align:right; line-height:1.3; }
+
   #stage { position:relative; flex:1; min-height:0; overflow:hidden; background:#151822; }
-  canvas { display:block; width:100%; height:100%; background:#151822; }
-  #upgrades {
+  canvas { display:block; width:100%; height:100%; }
+
+  #bottombar {
     display:flex; gap:8px; padding:10px 12px;
     background:#141620; border-top:1px solid rgba(255,255,255,0.06); flex-shrink:0;
   }
-  .upg {
+  .navbtn {
     flex:1; background:#1e2230; border:1px solid rgba(255,255,255,0.08);
-    border-radius:12px; padding:8px 6px; text-align:center;
-    font-size:11px; color:#c8ccd8; cursor:pointer;
+    border-radius:12px; padding:10px 6px; text-align:center;
+    font-size:12px; font-weight:600; color:#c8ccd8; cursor:pointer;
   }
-  .upg .name { font-weight:600; font-size:12px; color:#fff; }
-  .upg .lvl { font-size:10px; color:#6f7488; margin:2px 0; }
-  .upg .cost { font-size:12px; color:#ffd35c; font-weight:600; margin-top:4px; }
-  .upg.disabled { opacity:0.45; }
-  #err {
-    position:fixed; left:0; right:0; top:0; z-index:9999;
-    background:rgba(180,20,20,0.95); color:#fff; font-size:12px;
-    padding:10px; white-space:pre-wrap; display:none;
+  .navbtn:active { background:#2a3040; }
+
+  /* Модальное меню */
+  #menu {
+    position:fixed; inset:0; z-index:50; display:none;
+    background:rgba(0,0,0,0.6);
   }
+  #menu.open { display:flex; }
+  #menuPanel {
+    margin:auto; width:calc(100% - 24px); max-height:80vh;
+    background:#1a1e2a; border:1px solid rgba(255,255,255,0.1);
+    border-radius:16px; display:flex; flex-direction:column; overflow:hidden;
+  }
+  #menuHeader {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  #menuTitle { font-size:16px; font-weight:700; }
+  #menuClose { font-size:22px; color:#8a8fa3; cursor:pointer; padding:0 6px; }
+  #menuTabs { display:flex; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .tab {
+    flex:1; text-align:center; padding:10px 4px; font-size:12px;
+    color:#8a8fa3; cursor:pointer; border-bottom:2px solid transparent;
+  }
+  .tab.active { color:#ffd35c; border-bottom-color:#ffd35c; }
+  #menuContent { padding:12px 16px; overflow-y:auto; }
+  .item {
+    display:flex; justify-content:space-between; align-items:center;
+    background:#222838; border-radius:10px; padding:10px 12px; margin-bottom:8px;
+  }
+  .item .t { font-size:13px; font-weight:600; }
+  .item .d { font-size:11px; color:#8a8fa3; margin-top:2px; }
+  .item button {
+    padding:8px 12px; border-radius:8px; border:none;
+    background:#2e7d32; color:#fff; font-weight:600; font-size:12px;
+  }
+  .item button:disabled { background:#333a4a; color:#6a7080; }
+  .stat-row { display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+  .stat-row span:last-child { color:#ffd35c; font-weight:600; }
 </style>
 </head>
 <body>
-<div id="err"></div>
 <div id="app">
   <div id="topbar">
     <div id="gold">0 <small>золота</small></div>
     <div id="info">Волна 1<br>Тёмный лес</div>
   </div>
   <div id="stage"><canvas id="c"></canvas></div>
-  <div id="upgrades">
-    <div class="upg" id="u-dmg"><div class="name">Меч</div><div class="lvl">Ур. 1</div><div class="cost">10</div></div>
-    <div class="upg" id="u-spd"><div class="name">Скорость</div><div class="lvl">Ур. 1</div><div class="cost">15</div></div>
-    <div class="upg" id="u-hp"><div class="name">Броня</div><div class="lvl">Ур. 1</div><div class="cost">20</div></div>
+  <div id="bottombar">
+    <div class="navbtn" id="btnUpgrades">Улучшения</div>
+    <div class="navbtn" id="btnShop">Магазин</div>
+    <div class="navbtn" id="btnDaily">Бонус</div>
+    <div class="navbtn" id="btnStats">Характеристики</div>
+  </div>
+</div>
+
+<div id="menu">
+  <div id="menuPanel">
+    <div id="menuHeader">
+      <div id="menuTitle">Меню</div>
+      <div id="menuClose">×</div>
+    </div>
+    <div id="menuTabs">
+      <div class="tab" data-tab="upgrades">Улучшения</div>
+      <div class="tab" data-tab="shop">Магазин</div>
+      <div class="tab" data-tab="daily">Бонус</div>
+      <div class="tab" data-tab="stats">Статы</div>
+    </div>
+    <div id="menuContent"></div>
   </div>
 </div>
 
 <script>
 (function(){
-  const errEl = document.getElementById('err');
-  function showErr(msg) { errEl.style.display='block'; errEl.textContent += msg + '\n'; }
-  window.onerror = function(msg, src, line, col){ showErr('ERR: '+msg+' @'+line+':'+col); };
-
   const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
   if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
 
   const state = {
     gold: 0, dmgLvl: 1, spdLvl: 1, hpLvl: 1,
-    wave: 1, kills: 0, heroHp: 100, maxHp: 100
+    wave: 1, kills: 0, heroHp: 100, maxHp: 100,
+    lastDaily: '', streak: 0,
+    potions: 0
   };
 
   const canvas = document.getElementById('c');
@@ -73,7 +120,7 @@
   const stage = document.getElementById('stage');
   let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
 
-  function resize() {
+  function resize(){
     const r = stage.getBoundingClientRect();
     W = Math.max(1, Math.floor(r.width));
     H = Math.max(1, Math.floor(r.height));
@@ -81,42 +128,37 @@
     canvas.height = Math.floor(H * DPR);
     canvas.style.width = W + 'px';
     canvas.style.height = H + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
   }
-  function ensureSize() {
-    const r = stage.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) {
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      stage.style.height = Math.max(200, vh - 120) + 'px';
-    }
-    resize();
-  }
+  window.addEventListener('resize', resize);
+  setTimeout(resize, 100);
+  setTimeout(resize, 400);
 
-  // ---------- локации ----------
   const LOCATIONS = [
-    { name:'Тёмный лес',   skyTop:'#16241a', skyBot:'#1f3524', ground:'#152018', accent:'#2e6b3a',
-      monster:{ body:'#5a7a3a', horn:'#2a3a1a', eye:'#ffcc33', name:'Гоблин', size:16 } },
-    { name:'Пещеры',       skyTop:'#16161f', skyBot:'#22222e', ground:'#12121a', accent:'#3a3a5a',
-      monster:{ body:'#4a3a6a', horn:'#2a1a3a', eye:'#ff5555', name:'Летун', size:17 } },
-    { name:'Пустошь',      skyTop:'#2a2018', skyBot:'#3a2a1a', ground:'#221a12', accent:'#6a4a2a',
-      monster:{ body:'#8a7a5a', horn:'#4a3a2a', eye:'#ffaa33', name:'Скелет', size:15 } },
+    { name:'Тёмный лес', skyTop:'#16241a', skyBot:'#1f3524', ground:'#152018', accent:'#2e6b3a',
+      monster:{ body:'#5a7a3a', horn:'#2a3a1a', eye:'#ffcc33', size:16 } },
+    { name:'Пещеры', skyTop:'#16161f', skyBot:'#22222e', ground:'#12121a', accent:'#3a3a5a',
+      monster:{ body:'#4a3a6a', horn:'#2a1a3a', eye:'#ff5555', size:17 } },
+    { name:'Пустошь', skyTop:'#2a2018', skyBot:'#3a2a1a', ground:'#221a12', accent:'#6a4a2a',
+      monster:{ body:'#8a7a5a', horn:'#4a3a2a', eye:'#ffaa33', size:15 } },
     { name:'Ледяная крепость', skyTop:'#18243a', skyBot:'#22344a', ground:'#16202e', accent:'#4a7aaa',
-      monster:{ body:'#5a8aaa', horn:'#2a4a6a', eye:'#aaddff', name:'Голем', size:19 } },
+      monster:{ body:'#5a8aaa', horn:'#2a4a6a', eye:'#aaddff', size:19 } },
   ];
   function locationIndex(){ return Math.floor((state.wave - 1) / 20) % LOCATIONS.length; }
   function location(){ return LOCATIONS[locationIndex()]; }
   function waveInLocation(){ return ((state.wave - 1) % 20) + 1; }
+  function isBossWave(){ return state.wave % 30 === 0; }
 
-  // ---------- герой и монстры ----------
-  const hero = { x: 0, y: 0, targetX: 0, attackTimer: 0, swing: 0, hitFlash: 0, speed: 90 };
+  const hero = { x:0, y:0, targetX:0, attackTimer:0, swing:0, hitFlash:0, speed:60 };
   let monsters = [];
   let goldParticles = [];
   let floatingTexts = [];
   let spawnTimer = 0;
+  let bossSpawnedThisWave = false;
 
   const HERO_BASE_SPEED = 1.2;
   const MONSTER_BASE_HP = 10;
-  const MONSTER_BASE_SPEED = 30;
+  const MONSTER_BASE_SPEED = 28;
   const GOLD_PER_KILL = 3;
 
   function heroStats(){
@@ -134,19 +176,30 @@
       dmg: 2 + Math.floor(w * 0.8),
     };
   }
-
-  function spawnMonster(){
+  function spawnMonster(isBoss){
     const s = monsterStats();
     const loc = location();
-    monsters.push({
-      x: W + 40 + Math.random() * 40,
-      y: hero.y + (Math.random() * 20 - 10),
-      hp: s.hp, maxHp: s.hp,
-      speed: s.speed, dmg: s.dmg,
-      hitFlash: 0, attackTimer: 0, dead: false,
-      engaged: false,
-      size: loc.monster.size,
-    });
+    if (isBoss){
+      monsters.push({
+        x: W + 60,
+        y: hero.y,
+        hp: s.hp * 8, maxHp: s.hp * 8,
+        speed: s.speed * 0.8, dmg: s.dmg * 2,
+        hitFlash: 0, attackTimer: 0, dead: false,
+        size: loc.monster.size * 2.2,
+        isBoss: true
+      });
+    } else {
+      monsters.push({
+        x: W + 40 + Math.random() * 30,
+        y: hero.y + (Math.random() * 16 - 8),
+        hp: s.hp, maxHp: s.hp,
+        speed: s.speed, dmg: s.dmg,
+        hitFlash: 0, attackTimer: 0, dead: false,
+        size: loc.monster.size,
+        isBoss: false
+      });
+    }
   }
 
   function roundRectPath(x,y,w,h,r){
@@ -164,90 +217,87 @@
 
   function update(dt){
     if (W < 2 || H < 2) return;
-
     const h = heroStats();
     state.maxHp = h.maxHp;
-    if (state.heroHp > state.maxHp) state.heroHp = state.maxHp;
 
     hero.y = H * 0.72;
-
-    // герой идёт слева направо (медленно), но не дальше 38% экрана
     hero.targetX = Math.min(W * 0.38, hero.targetX + hero.speed * dt * 0.15);
     if (hero.x < hero.targetX) hero.x = Math.min(hero.targetX, hero.x + hero.speed * dt);
-
     if (hero.hitFlash > 0) hero.hitFlash -= dt;
 
-    // спавн
-    spawnTimer -= dt;
-    if (spawnTimer <= 0){
-      spawnMonster();
-      spawnTimer = Math.max(0.7, 2.2 - state.wave * 0.04);
+    // босс на 30-й волне
+    if (isBossWave() && !bossSpawnedThisWave){
+      spawnMonster(true);
+      bossSpawnedThisWave = true;
+    } else {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0){
+        spawnMonster(false);
+        spawnTimer = Math.max(0.7, 2.2 - state.wave * 0.04);
+      }
     }
 
-    // ближайший монстр слева от героя — с ним идёт бой
     let nearest = null;
     for (const m of monsters){
       if (m.dead) continue;
       if (!nearest || m.x < nearest.x) nearest = m;
     }
 
-    // движение монстров
     for (const m of monsters){
       if (m.dead) continue;
       const dist = m.x - hero.x;
-      const stopDist = 34; // дистанция столкновения
-
-      // если это ближайший и он дошёл — останавливается и бьёт
+      const stopDist = m.isBoss ? 46 : 34;
       if (m === nearest && dist <= stopDist){
-        m.engaged = true;
         m.x = hero.x + stopDist;
         m.attackTimer -= dt;
         if (m.attackTimer <= 0){
-          m.attackTimer = 1.0;
-          state.heroHp -= m.dmg;
-          hero.hitFlash = 0.15;
-          floatingTexts.push({ x: hero.x, y: hero.y - 60, text: '-' + m.dmg, life: 0.6, color:'#ff5555' });
-          if (state.heroHp <= 0){
-            // герой отступает и восстанавливается (без game over в прототипе)
-            state.heroHp = Math.floor(state.maxHp * 0.5);
-            hero.x = Math.max(0, hero.x - 60);
-            hero.targetX = hero.x;
-            for (const mm of monsters) mm.engaged = false;
+          m.attackTimer = m.isBoss ? 1.5 : 1.0;
+          if (isBossWave() && state.heroHp > 0){
+            state.heroHp -= m.dmg;
+            hero.hitFlash = 0.15;
+            floatingTexts.push({ x: hero.x, y: hero.y - 60, text:'-'+m.dmg, life:0.6, color:'#ff5555' });
+            if (state.heroHp <= 0){
+              state.heroHp = Math.floor(state.maxHp * 0.5);
+              hero.x = Math.max(0, hero.x - 60);
+              hero.targetX = hero.x;
+            }
           }
         }
       } else {
-        // идёт навстречу герою
         m.x -= m.speed * dt;
-        // не даём пройти сквозь героя
         if (m.x < hero.x + stopDist) m.x = hero.x + stopDist;
       }
       if (m.hitFlash > 0) m.hitFlash -= dt;
     }
 
-    // атака героя по ближайшему в зоне удара
     hero.attackTimer -= dt;
     if (hero.attackTimer <= 0){
-      const target = monsters.find(m => !m.dead && m.x - hero.x < 80 && m.x - hero.x > -10);
+      const target = monsters.find(m => !m.dead && m.x - hero.x < (m.isBoss ? 90 : 80) && m.x - hero.x > -10);
       if (target){
         target.hp -= h.dmg;
         target.hitFlash = 0.12;
         hero.swing = 0.18;
         hero.attackTimer = 1 / h.speed;
-        floatingTexts.push({ x: target.x, y: target.y - 30, text:'-' + h.dmg, life:0.6, color:'#ff6b6b' });
+        floatingTexts.push({ x: target.x, y: target.y - 30, text:'-'+h.dmg, life:0.6, color:'#ff6b6b' });
         if (target.hp <= 0){
           target.dead = true;
           state.kills++;
-          const gold = GOLD_PER_KILL + Math.floor(state.wave / 2);
+          const gold = target.isBoss ? GOLD_PER_KILL * 30 : GOLD_PER_KILL + Math.floor(state.wave / 2);
           state.gold += gold;
-          for (let i=0;i<3;i++){
+          for (let i=0;i<(target.isBoss?10:3);i++){
             goldParticles.push({
               x: target.x, y: target.y,
               tx: W * 0.5, ty: 16,
               t: 0, dur: 0.7 + Math.random()*0.2,
             });
           }
-          floatingTexts.push({ x: target.x, y: target.y - 50, text:'+' + gold, life:0.9, color:'#ffd35c' });
+          floatingTexts.push({ x: target.x, y: target.y - 50, text:'+'+gold, life:0.9, color:'#ffd35c' });
+          const prevWave = state.wave;
           state.wave = 1 + Math.floor(state.kills / 10);
+          if (state.wave !== prevWave){
+            bossSpawnedThisWave = false;
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+          }
           updateUI();
         }
       }
@@ -263,7 +313,6 @@
     floatingTexts = floatingTexts.filter(f => f.life > 0);
   }
 
-  // ---------- фон ----------
   function drawBackground(){
     const loc = location();
     const g = ctx.createLinearGradient(0,0,0,H);
@@ -276,8 +325,7 @@
     const li = locationIndex();
     const horizon = H * 0.68;
 
-    // дальний план
-    if (li === 0){ // лес — ёлки
+    if (li === 0){
       for (let i=0;i<8;i++){
         const x = (i * W/7) % W;
         const th = 60 + (i%3)*25;
@@ -287,23 +335,15 @@
         ctx.lineTo(x - 22, horizon);
         ctx.lineTo(x + 22, horizon);
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(30,70,40,0.8)';
-        ctx.beginPath();
-        ctx.moveTo(x, horizon - th*0.65);
-        ctx.lineTo(x - 16, horizon - th*0.2);
-        ctx.lineTo(x + 16, horizon - th*0.2);
-        ctx.closePath(); ctx.fill();
       }
-    } else if (li === 1){ // пещеры — сталактиты/сталагмиты
+    } else if (li === 1){
       for (let i=0;i<7;i++){
         const x = (i * W/6) % W;
         ctx.fillStyle = 'rgba(40,40,60,0.85)';
         ctx.beginPath();
         ctx.moveTo(x, 0); ctx.lineTo(x-18, 45); ctx.lineTo(x+18, 45); ctx.closePath(); ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(x+20, horizon); ctx.lineTo(x+5, horizon-40); ctx.lineTo(x+35, horizon-40); ctx.closePath(); ctx.fill();
       }
-    } else if (li === 2){ // пустошь — скалы и кактусы
+    } else if (li === 2){
       for (let i=0;i<6;i++){
         const x = (i * W/5) % W;
         ctx.fillStyle = 'rgba(70,45,25,0.8)';
@@ -313,7 +353,7 @@
         ctx.lineTo(x+30, horizon);
         ctx.closePath(); ctx.fill();
       }
-    } else { // лёд — кристаллы
+    } else {
       for (let i=0;i<7;i++){
         const x = (i * W/6) % W;
         ctx.fillStyle = 'rgba(100,160,210,0.4)';
@@ -325,11 +365,9 @@
       }
     }
 
-    // луна/светило
     ctx.fillStyle = 'rgba(255,240,200,0.10)';
     ctx.beginPath(); ctx.arc(W*0.82, H*0.16, 26, 0, Math.PI*2); ctx.fill();
 
-    // земля
     ctx.fillStyle = loc.ground;
     ctx.beginPath();
     ctx.moveTo(0, horizon + 30);
@@ -338,7 +376,6 @@
     ctx.lineTo(0, H);
     ctx.closePath(); ctx.fill();
 
-    // линия горизонта
     ctx.strokeStyle = loc.accent;
     ctx.globalAlpha = 0.25;
     ctx.lineWidth = 1;
@@ -349,14 +386,12 @@
   function drawHero(){
     const x = hero.x, y = hero.y;
     const swing = hero.swing > 0 ? Math.sin((1 - hero.swing/0.18) * Math.PI) : 0;
-
     ctx.save();
     ctx.translate(x, y);
 
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath(); ctx.ellipse(0, 4, 22, 6, 0, 0, Math.PI*2); ctx.fill();
 
-    // плащ
     ctx.fillStyle = hero.hitFlash > 0 ? '#ff8888' : '#3a4a7a';
     ctx.beginPath();
     ctx.moveTo(-14, -34);
@@ -365,25 +400,20 @@
     ctx.quadraticCurveTo(18, -12, 12, -34);
     ctx.closePath(); ctx.fill();
 
-    // тело
     ctx.fillStyle = '#4a5a8a';
     roundRectPath(-10, -38, 20, 26, 4); ctx.fill();
 
-    // голова
     ctx.fillStyle = '#e8c9a0';
     ctx.beginPath(); ctx.arc(0, -48, 10, 0, Math.PI*2); ctx.fill();
 
-    // шлем
     ctx.fillStyle = '#2a3560';
     ctx.beginPath(); ctx.arc(0, -50, 11, Math.PI, Math.PI*2); ctx.fill();
 
-    // ноги
     ctx.strokeStyle = '#2a3050';
     ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-5,-14); ctx.lineTo(-6,2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(5,-14); ctx.lineTo(6,2); ctx.stroke();
 
-    // меч
     ctx.save();
     ctx.translate(10, -30);
     ctx.rotate(-0.5 + swing * 1.4);
@@ -395,12 +425,14 @@
     ctx.beginPath(); ctx.moveTo(-2,2); ctx.lineTo(2,-2); ctx.stroke();
     ctx.restore();
 
-    // полоса HP героя над головой
-    const bw = 44, ratio = Math.max(0, state.heroHp / state.maxHp);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(-bw/2, -72, bw, 5);
-    ctx.fillStyle = '#44dd66';
-    ctx.fillRect(-bw/2, -72, bw * ratio, 5);
+    // HP только на босс-волне
+    if (isBossWave()){
+      const bw = 44, ratio = Math.max(0, state.heroHp / state.maxHp);
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(-bw/2, -72, bw, 5);
+      ctx.fillStyle = '#44dd66';
+      ctx.fillRect(-bw/2, -72, bw * ratio, 5);
+    }
 
     ctx.restore();
   }
@@ -412,34 +444,29 @@
     ctx.translate(x, y);
 
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.beginPath(); ctx.ellipse(0, 4, 16, 5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 4, m.size, 5, 0, 0, Math.PI*2); ctx.fill();
 
-    // тело
     ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : loc.body;
     ctx.beginPath(); ctx.arc(0, -18, m.size, 0, Math.PI*2); ctx.fill();
 
-    // рога
     ctx.fillStyle = loc.horn;
     ctx.beginPath(); ctx.moveTo(-10,-30); ctx.lineTo(-14,-42); ctx.lineTo(-5,-32); ctx.fill();
     ctx.beginPath(); ctx.moveTo(10,-30); ctx.lineTo(14,-42); ctx.lineTo(5,-32); ctx.fill();
 
-    // глаза
     ctx.fillStyle = loc.eye;
     ctx.beginPath(); ctx.arc(-6,-20,3,0,Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.arc(6,-20,3,0,Math.PI*2); ctx.fill();
 
-    // зубы
     ctx.fillStyle = '#fff';
     ctx.beginPath();
     ctx.moveTo(-6,-12); ctx.lineTo(-3,-7); ctx.lineTo(0,-12); ctx.lineTo(3,-7); ctx.lineTo(6,-12);
     ctx.fill();
 
-    // HP бар
-    const w = 30, hpRatio = Math.max(0, m.hp / m.maxHp);
+    const w = m.isBoss ? 50 : 30, hpRatio = Math.max(0, m.hp / m.maxHp);
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(-w/2, -50, w, 4);
-    ctx.fillStyle = '#ff5555';
-    ctx.fillRect(-w/2, -50, w * hpRatio, 4);
+    ctx.fillRect(-w/2, m.isBoss ? -64 : -50, w, m.isBoss ? 6 : 4);
+    ctx.fillStyle = m.isBoss ? '#ff2244' : '#ff5555';
+    ctx.fillRect(-w/2, m.isBoss ? -64 : -50, w * hpRatio, m.isBoss ? 6 : 4);
 
     ctx.restore();
   }
@@ -475,7 +502,6 @@
     drawFloatingTexts();
   }
 
-  // ---------- UI ----------
   const goldEl = document.getElementById('gold');
   const infoEl = document.getElementById('info');
 
@@ -490,39 +516,109 @@
     return Math.floor(n).toString();
   }
 
-  let lastLocName = '';
   function updateUI(){
     goldEl.innerHTML = formatNumber(state.gold) + ' <small>золота</small>';
     const loc = location();
-    infoEl.innerHTML = 'Волна ' + state.wave + '<br>' + loc.name +
-      ' <span style="color:#5a6070">(' + waveInLocation() + '/20)</span>';
-    document.querySelector('#u-dmg .lvl').textContent = 'Ур. ' + state.dmgLvl;
-    document.querySelector('#u-spd .lvl').textContent = 'Ур. ' + state.spdLvl;
-    document.querySelector('#u-hp .lvl').textContent = 'Ур. ' + state.hpLvl;
-    document.querySelector('#u-dmg .cost').textContent = dmgCost();
-    document.querySelector('#u-spd .cost').textContent = spdCost();
-    document.querySelector('#u-hp .cost').textContent = hpCost();
-    document.getElementById('u-dmg').classList.toggle('disabled', state.gold < dmgCost());
-    document.getElementById('u-spd').classList.toggle('disabled', state.gold < spdCost());
-    document.getElementById('u-hp').classList.toggle('disabled', state.gold < hpCost());
+    infoEl.innerHTML = 'Волна ' + state.wave + (isBossWave() ? ' <span style="color:#ff4444">БОСС</span>' : '') +
+      '<br>' + loc.name + ' <span style="color:#5a6070">(' + waveInLocation() + '/20)</span>';
   }
 
-  document.getElementById('u-dmg').onclick = () => {
-    if (state.gold >= dmgCost()){ state.gold -= dmgCost(); state.dmgLvl++; updateUI(); save(); }
-  };
-  document.getElementById('u-spd').onclick = () => {
-    if (state.gold >= spdCost()){ state.gold -= spdCost(); state.spdLvl++; updateUI(); save(); }
-  };
-  document.getElementById('u-hp').onclick = () => {
-    if (state.gold >= hpCost()){ state.gold -= hpCost(); state.hpLvl++; updateUI(); save(); }
-  };
+  // ---------- Меню ----------
+  const menu = document.getElementById('menu');
+  const menuTitle = document.getElementById('menuTitle');
+  const menuContent = document.getElementById('menuContent');
+  const tabs = document.querySelectorAll('.tab');
+  let currentTab = 'upgrades';
+
+  function openMenu(tab){
+    currentTab = tab || 'upgrades';
+    menu.classList.add('open');
+    renderMenu();
+  }
+  document.getElementById('btnUpgrades').onclick = () => openMenu('upgrades');
+  document.getElementById('btnShop').onclick = () => openMenu('shop');
+  document.getElementById('btnDaily').onclick = () => openMenu('daily');
+  document.getElementById('btnStats').onclick = () => openMenu('stats');
+  document.getElementById('menuClose').onclick = () => menu.classList.remove('open');
+  menu.onclick = (e) => { if (e.target === menu) menu.classList.remove('open'); };
+  tabs.forEach(t => {
+    t.onclick = () => { currentTab = t.dataset.tab; renderMenu(); };
+  });
+
+  function renderMenu(){
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === currentTab));
+    if (currentTab === 'upgrades'){
+      menuTitle.textContent = 'Улучшения';
+      menuContent.innerHTML = `
+        <div class="item">
+          <div><div class="t">Меч (ур. ${state.dmgLvl})</div><div class="d">Урон: ${5*state.dmgLvl}</div></div>
+          <button id="mi-dmg" ${state.gold < dmgCost() ? 'disabled' : ''}>${dmgCost()}</button>
+        </div>
+        <div class="item">
+          <div><div class="t">Скорость (ур. ${state.spdLvl})</div><div class="d">Ударов/с: ${heroStats().speed.toFixed(2)}</div></div>
+          <button id="mi-spd" ${state.gold < spdCost() ? 'disabled' : ''}>${spdCost()}</button>
+        </div>
+        <div class="item">
+          <div><div class="t">Броня (ур. ${state.hpLvl})</div><div class="d">Здоровье (для боссов): ${heroStats().maxHp}</div></div>
+          <button id="mi-hp" ${state.gold < hpCost() ? 'disabled' : ''}>${hpCost()}</button>
+        </div>
+      `;
+      document.getElementById('mi-dmg').onclick = () => { if (state.gold >= dmgCost()){ state.gold -= dmgCost(); state.dmgLvl++; save(); renderMenu(); updateUI(); } };
+      document.getElementById('mi-spd').onclick = () => { if (state.gold >= spdCost()){ state.gold -= spdCost(); state.spdLvl++; save(); renderMenu(); updateUI(); } };
+      document.getElementById('mi-hp').onclick = () => { if (state.gold >= hpCost()){ state.gold -= hpCost(); state.hpLvl++; save(); renderMenu(); updateUI(); } };
+    } else if (currentTab === 'shop'){
+      menuTitle.textContent = 'Магазин';
+      menuContent.innerHTML = `
+        <div class="item">
+          <div><div class="t">Зелье лечения</div><div class="d">Восстанавливает 50% HP на босс-волне. В наличии: ${state.potions}</div></div>
+          <button id="mi-potion" ${state.gold < 50 ? 'disabled' : ''}>50</button>
+        </div>
+        <div class="item">
+          <div><div class="t">Ускоритель (×2 урон на 60с)</div><div class="d">Временно удваивает урон</div></div>
+          <button id="mi-boost" ${state.gold < 100 ? 'disabled' : ''}>100</button>
+        </div>
+      `;
+      document.getElementById('mi-potion').onclick = () => { if (state.gold >= 50){ state.gold -= 50; state.potions++; save(); renderMenu(); updateUI(); } };
+      document.getElementById('mi-boost').onclick = () => { if (state.gold >= 100){ state.gold -= 100; save(); updateUI(); } };
+    } else if (currentTab === 'daily'){
+      menuTitle.textContent = 'Ежедневный бонус';
+      const today = new Date().toISOString().slice(0,10);
+      const canClaim = state.lastDaily !== today;
+      const reward = 20 + state.streak * 10;
+      menuContent.innerHTML = `
+        <div class="item">
+          <div><div class="t">Бонус дня</div><div class="d">Серия: ${state.streak} дн. Награда: ${reward} золота</div></div>
+          <button id="mi-daily" ${canClaim ? '' : 'disabled'}>${canClaim ? 'Забрать' : 'Уже сегодня'}</button>
+        </div>
+      `;
+      document.getElementById('mi-daily').onclick = () => {
+        if (state.lastDaily !== today){
+          state.gold += reward;
+          state.streak++;
+          state.lastDaily = today;
+          save(); renderMenu(); updateUI();
+        }
+      };
+    } else if (currentTab === 'stats'){
+      menuTitle.textContent = 'Характеристики';
+      menuContent.innerHTML = `
+        <div class="stat-row"><span>Волна</span><span>${state.wave}</span></div>
+        <div class="stat-row"><span>Убито монстров</span><span>${state.kills}</span></div>
+        <div class="stat-row"><span>Золото</span><span>${formatNumber(state.gold)}</span></div>
+        <div class="stat-row"><span>Урон</span><span>${heroStats().dmg}</span></div>
+        <div class="stat-row"><span>Скорость удара</span><span>${heroStats().speed.toFixed(2)}/с</span></div>
+        <div class="stat-row"><span>Здоровье</span><span>${heroStats().maxHp}</span></div>
+        <div class="stat-row"><span>Локация</span><span>${location().name}</span></div>
+      `;
+    }
+  }
 
   // ---------- сохранение ----------
-  const SAVE_KEY = 'otecgames_strannik_v1';
+  const SAVE_KEY = 'otecgames_strannik_v2';
   let saveTimer = 0;
   function save(){
     try {
-      const data = JSON.stringify({ gold: state.gold, dmgLvl: state.dmgLvl, spdLvl: state.spdLvl, hpLvl: state.hpLvl, wave: state.wave, kills: state.kills });
+      const data = JSON.stringify(state);
       if (tg && tg.CloudStorage) tg.CloudStorage.setItem(SAVE_KEY, data);
       localStorage.setItem(SAVE_KEY, data);
     } catch(e){}
@@ -530,12 +626,8 @@
   function load(){
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw){
-        const d = JSON.parse(raw);
-        Object.assign(state, d);
-      }
+      if (raw) Object.assign(state, JSON.parse(raw));
     } catch(e){}
-    state.heroHp = 100 + (state.hpLvl - 1) * 25;
     updateUI();
   }
 
@@ -544,7 +636,6 @@
   function loop(now){
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (W < 2 || H < 2) ensureSize();
     update(dt);
     render();
     saveTimer += dt;
@@ -552,26 +643,12 @@
     requestAnimationFrame(loop);
   }
 
-  window.addEventListener('resize', ensureSize);
-  ensureSize();
-  setTimeout(ensureSize, 150);
-  setTimeout(ensureSize, 500);
-
-  // стартовая позиция героя
+  resize();
   hero.x = 0;
   hero.targetX = 0;
-
-  update(0.016);
-  render();
   load();
   updateUI();
-
   requestAnimationFrame(loop);
-  setInterval(() => {
-    if (W < 2 || H < 2) ensureSize();
-    update(0.033);
-    render();
-  }, 33);
 })();
 </script>
 </body>
