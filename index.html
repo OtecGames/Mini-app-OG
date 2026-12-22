@@ -1,100 +1,254 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-    <title>OtecGames — Странник</title>
-    <style>
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #0a0a0e; color: #d8cfb8; font-family: sans-serif; overflow: hidden; }
-        #app { display: flex; flex-direction: column; height: 100%; }
-        #topbar { padding: 15px; background: #1a1a20; border-bottom: 2px solid #3a3a42; display: flex; justify-content: space-between; }
-        #stage { flex: 1; position: relative; }
-        canvas { display: block; width: 100%; height: 100%; }
-        #bottombar { height: 70px; background: #1a1a20; display: flex; border-top: 2px solid #3a3a42; }
-        .navbtn { flex: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; border-right: 1px solid #3a3a42; font-weight: bold; }
-        .navbtn:active { background: #2a2a32; }
-        #menu { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 10; padding: 20px; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OtecGames — Странник</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0a0a0e;font-family:Georgia,serif;color:#d8cfb8}
+#app{display:flex;flex-direction:column;height:100%;padding-bottom:env(safe-area-inset-bottom)}
+#topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:linear-gradient(180deg,#1e1e26 0%,#14141a 100%);border-bottom:2px solid #3a3a42;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#gold{font-size:20px;font-weight:700;color:#e8c060;display:inline-block;transform-origin:left center;letter-spacing:.5px}
+#gold small{font-size:10px;color:#8a7e60;font-weight:400;margin-left:4px;letter-spacing:1px;text-transform:uppercase}
+#info{font-size:11px;color:#9a8e70;text-align:right;line-height:1.45;font-style:italic}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a0a0e}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#bottombar{display:flex;gap:5px;padding:8px;background:linear-gradient(180deg,#1a1a20,#101014);border-top:2px solid #3a3a42;box-shadow:0 -2px 8px rgba(0,0,0,.6)}
+.navbtn{flex:1;padding:10px 4px;display:flex;align-items:center;justify-content:center;color:#b8b098;background:linear-gradient(180deg,#24242c 0%,#18181e 100%);border:1px solid #3a3a44;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);cursor:pointer;position:relative}
+.navbtn::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#c8a040,transparent);opacity:0;transition:opacity .15s}
+.navbtn:active{transform:translateY(1px);background:linear-gradient(180deg,#1e1e24,#141418)}
+.navbtn:active::before{opacity:1}
+.navbtn svg{width:22px;height:22px;fill:currentColor}
+#menu{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.78)}
+#menu.open{display:flex}
+#menuPanel{margin:auto;width:calc(100% - 24px);max-height:84vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#1a1a1f 0%,#121216 100%);border:2px solid #4a4a52;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px #2a2a30,0 8px 32px rgba(0,0,0,.8),inset 0 0 40px rgba(0,0,0,.4);position:relative}
+#menuPanel::before,#menuPanel::after{content:'';position:absolute;width:14px;height:14px;border:2px solid #8a7a4a;pointer-events:none}
+#menuPanel::before{left:6px;top:6px;border-right:none;border-bottom:none}
+#menuPanel::after{right:6px;bottom:6px;border-left:none;border-top:none}
+#menuHeader{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:linear-gradient(180deg,#22222a 0%,#18181e 100%);border-bottom:1px solid #3a3a42}
+#menuTitle{font-size:15px;font-weight:700;color:#e8e0c8;letter-spacing:1.5px;text-transform:uppercase}
+#menuClose{font-size:24px;color:#8a8a72;cursor:pointer;padding:0 8px;line-height:1}
+#menuContent{padding:16px 18px;overflow-y:auto;background:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 2px,transparent 2px 4px),linear-gradient(180deg,#16161c 0%,#101014 100%)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(180deg,#24242c 0%,#1a1a20 100%);border:1px solid #3a3a44;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),inset 0 -1px 0 rgba(0,0,0,.4);border-radius:3px;padding:11px 14px 11px 17px;margin-bottom:8px;position:relative}
+.item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#c8a040,#5a4a20)}
+.item .t{font-size:13px;font-weight:700;color:#e8e0c8;letter-spacing:.3px}
+.item .d{font-size:11px;color:#8a8a78;margin-top:2px;font-style:italic}
+.item button{padding:8px 16px;border-radius:2px;border:1px solid #6a6a52;background:linear-gradient(180deg,#d8c88a 0%,#a8904a 100%);color:#141410;font-weight:700;font-size:12px;letter-spacing:.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.5);cursor:pointer}
+.item button:disabled{background:linear-gradient(180deg,#2a2a30 0%,#1e1e24 100%);color:#5a5a62;border-color:#3a3a42;box-shadow:none}
+.item-icon{width:42px;height:42px;min-width:42px;display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:2px;background:linear-gradient(180deg,#1e1e24,#141418);border:1px solid #3a3a44;box-shadow:inset 0 0 8px rgba(0,0,0,.5)}
+.stat-row{display:flex;justify-content:space-between;font-size:13px;padding:8px 12px;background:linear-gradient(180deg,#1e1e24,#16161a);border:1px solid #2e2e36;border-radius:2px;margin-bottom:4px}
+.stat-row span:first-child{color:#8a8a78;letter-spacing:.4px}
+.stat-row span:last-child{color:#e8c060;font-weight:700}
+.section-title{font-size:11px;font-weight:700;color:#a89868;margin:14px 0 8px;text-transform:uppercase;letter-spacing:2px;display:flex;align-items:center;gap:8px}
+.section-title::before,.section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#4a4a3a,transparent)}
+#equipWrap{position:relative;height:340px;margin:4px 0 10px;background:radial-gradient(ellipse at center,rgba(60,60,70,.25) 0%,transparent 70%);border:1px solid #2e2e36;border-radius:3px}
+#equipCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.eq-slot{position:absolute;width:92px;padding:6px 4px;background:linear-gradient(180deg,#24242c,#16161a);border:1px solid #4a4a44;border-radius:3px;text-align:center;cursor:pointer;font-size:10px;color:#c8b888;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.eq-slot .slot-name{color:#8a8a72;font-size:9px;text-transform:uppercase;letter-spacing:.6px}
+.eq-slot .slot-item{color:#e8c060;font-weight:700;font-size:11px;margin-top:2px;line-height:1.15}
+.eq-slot .slot-bonus{color:#a89868;font-size:9px;font-style:italic;margin-top:1px}
+.eq-slot.empty{border-style:dashed;opacity:.7}
+#slotWeapon{left:0;top:12px}
+#slotHelmet{right:0;top:12px}
+#slotChest{left:0;top:118px}
+#slotShield{right:0;top:118px}
+#slotLegs{left:0;top:224px}
+#slotBoots{right:0;top:224px}
+</style>
 </head>
 <body>
 <div id="app">
-    <div id="topbar">
-        <div>Золото: <span id="gold">0</span></div>
-        <div>Волна: <span id="wave">1</span></div>
-    </div>
-    <div id="stage"><canvas id="c"></canvas></div>
-    <div id="bottombar">
-        <div class="navbtn" onclick="attack()">АТАКА</div>
-        <div class="navbtn" onclick="toggleMenu()">МЕНЮ</div>
-    </div>
+<div id="topbar"><div id="gold">0 <small>золота</small></div><div id="info">Волна 1<br>Тёмный лес</div></div>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="bottombar">
+  <div class="navbtn" id="btnTalents"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg></div>
+  <div class="navbtn" id="btnEquip"><svg viewBox="0 0 24 24"><path d="M12 2l7 3v5c0 5-3.5 9-7 12-3.5-3-7-7-7-12V5l7-3zm0 3l-4 1.8V10c0 3.5 2 6.5 4 8.7 2-2.2 4-5.2 4-8.7V6.8L12 5z"/></svg></div>
+  <div class="navbtn" id="btnShop"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 3H5.5L4 7zm1 4h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8zm3 2v6h2v-6H8zm4 0v6h2v-6h-2z"/></svg></div>
+  <div class="navbtn" id="btnDaily"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3L22 9.2l-5 4.9 1.2 6.9L12 17.7 5.8 21l1.2-6.9-5-4.9 7.1-.9L12 2z"/></svg></div>
+  <div class="navbtn" id="btnStats"><svg viewBox="0 0 24 24"><path d="M4 20h3V10H4v10zm6.5 0h3V4h-3v16zm6.5 0h3v-7h-3v7z"/></svg></div>
 </div>
-<div id="menu" onclick="toggleMenu()"><h2>МЕНЮ</h2><p>Тут будут улучшения скоро...</p></div>
-
+</div>
+<div id="menu"><div id="menuPanel">
+<div id="menuHeader"><div id="menuTitle">Меню</div><div id="menuClose">×</div></div>
+<div id="menuContent"></div>
+</div></div>
 <script>
-    const canvas = document.getElementById('c');
-    const ctx = canvas.getContext('2d');
-    let W, H, shake = 0;
-    let state = { gold: 0, wave: 1 };
-    let monster = { x: 0, y: 0, hp: 100, maxHp: 100, alive: true };
+(function(){
+'use strict';
 
-    function resize() {
-        W = canvas.width = canvas.offsetWidth;
-        H = canvas.height = canvas.offsetHeight;
-        monster.x = W - 150;
-        monster.y = H / 2 - 50;
+var sounds = {
+    hit: new Howl({ src: ['https://actions.google.com/sounds/v1/foley/punch_01.ogg'], volume: 0.5 }),
+    gold: new Howl({ src: ['https://actions.google.com/sounds/v1/foley/coins_dropping_into_metal_bowl.ogg'], volume: 0.4 }),
+    click: new Howl({ src: ['https://actions.google.com/sounds/v1/foley/click_01.ogg'], volume: 0.3 })
+};
+
+document.addEventListener('click', function(e) {
+    if (e.target.matches('button, .navbtn, #menuClose')) sounds.click.play();
+});
+
+var tg=(window.Telegram&&window.Telegram.WebApp)?window.Telegram.WebApp:null;
+if(tg){try{tg.ready();tg.expand();}catch(e){}}
+
+var BASE_DMG=5,BASE_HP=100,HP_STEP=25,AGI_STEP=0.012,AGI_MAX=0.35;
+var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
+var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
+var SAVE_KEY='otecgames_strannik_v30';
+
+var WEAPONS=[
+ {icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
+ {icon:'⚔️',name:'Железный меч',dmg:3,speed:1.4,color:'#4a4a5a',blade:'#dfe4f0',len:30,tile:'tile_0104.png'},
+ {icon:'🔪',name:'Стальной клинок',dmg:7,speed:1.6,color:'#3a4a6a',blade:'#a0c0ff',len:34,tile:'tile_0105.png'},
+ {icon:'✦',name:'Рунический клинок',dmg:12,speed:1.9,color:'#5a2a6a',blade:'#ff80ff',len:38,tile:'tile_0106.png'},
+ {icon:'🔥',name:'Пламенный меч',dmg:20,speed:2.2,color:'#7a2a1a',blade:'#ffcc66',len:42,tile:'tile_0107.png'}
+];
+// (Далее идет определение HELMETS, CHESTS, SHIELDS, LEGS, BOOTS и state)
+var canvas=document.getElementById('c'),ctx=canvas.getContext('2d'),stage=document.getElementById('stage');
+var W=0,H=0,DPR=Math.min(window.devicePixelRatio||1,2);
+function resize(){var r=stage.getBoundingClientRect();W=Math.max(1,Math.floor(r.width));H=Math.max(1,Math.floor(r.height));canvas.width=Math.floor(W*DPR);canvas.height=Math.floor(H*DPR);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}
+window.addEventListener('resize',resize);setTimeout(resize,100);setTimeout(resize,400);
+
+var hero={x:80,y:0,atkTimer:0,swing:0,hitFlash:0,dodgeFlash:0,walk:0,moving:false,
+  anim:'idle',animT:0,animLocked:false};
+var monsters=[],goldP=[],texts=[],groupSpawned=false,particles=[];
+var waveTransition=false,heroHpShown=BASE_HP,T=0;
+
+function weapon(){return WEAPONS[Math.min(state.weaponLvl,WEAPONS.length-1)]}
+// ... (функции helmet, chest, shield, legs, boots, heroStats, monStats)
+
+function spawnGroup(){
+  if(isBossWave()){spawnMonster(true,monStats(),0,1);groupSpawned=true;return}
+  var ms=monStats();for(var i=0;i<GROUP_SIZE;i++)spawnMonster(false,ms,i,GROUP_SIZE);groupSpawned=true;
+}
+function spawnMonster(isBossMon,ms,index,total){
+  var l=loc();
+  var baseX=W+40+(index||0)*46+Math.random()*14;
+  var baseY=hero.y+((index||0)-((total||1)-1)/2)*26+(Math.random()*8-4);
+  var hp=isBossMon?ms.hp*8:ms.hp;
+  var kind=l.kind;
+  if(kind==='golem' && Math.random()<0.45) kind='zombie';
+  monsters.push({x:baseX,y:baseY,hp:hp,maxHp:hp,speed:isBossMon?20:40+state.wave*0.6,
+    dmg:isBossMon?ms.dmg*2:ms.dmg,hitFlash:0,atkTimer:0,dead:false,
+    size:isBossMon?l.m.size*2.2:l.m.size,isBoss:!!isBossMon,kind:kind,
+    walk:Math.random()*6.28,atkAnim:0,dying:0});
+}
+
+// ... (функции rr, spawnParticles, HERO_SPR, HERO_FRAMES, computeBBox, и загрузка спрайтов)
+
+function update(dt){
+  if(W<2||H<2)return;
+  T+=dt;
+  var h=heroStats();state.maxHp=h.maxHp;
+  if(state.heroHp>state.maxHp)state.heroHp=state.maxHp;
+  heroHpShown += (state.heroHp - heroHpShown)*Math.min(1,dt*8);
+  hero.y=H*0.76;
+  if(hero.x<80)hero.x=80;
+  if(hero.hitFlash>0)hero.hitFlash-=dt;
+  if(hero.dodgeFlash>0)hero.dodgeFlash-=dt;
+  hero.moving=false;
+
+  if(hero.animLocked){
+    hero.animT+=dt;
+    var adef=HERO_SPR.anims[hero.anim];
+    if(adef && hero.animT > adef.frames/adef.fps){
+      hero.animLocked=false; hero.anim='idle'; hero.animT=0;
     }
-    window.addEventListener('resize', resize);
-    resize();
+  }else{
+    hero.anim = hero.moving ? 'run' : 'idle';
+  }
 
-    function attack() {
-        if (!monster.alive) return;
-        monster.hp -= 20;
-        shake = 15;
-        if (monster.hp <= 0) {
-            monster.alive = false;
-            state.gold += 50;
-            state.wave += 1;
-            setTimeout(() => {
-                monster.hp = 100 + (state.wave * 20);
-                monster.maxHp = monster.hp;
-                monster.alive = true;
-            }, 1000);
-        }
+  // ... (логика waveTransition и передвижения)
+
+  hero.atkTimer-=dt;
+  if(hero.atkTimer<=0){
+    var target=null;
+    for(var i=0;i<monsters.length;i++){var m=monsters[i];if(!m.dead&&m.x-hero.x<(m.isBoss?90:80)&&m.x-hero.x>-10){target=m;break}}
+    if(target){
+      var dmg=h.dmg;if(Date.now()<state.boostUntil)dmg*=2;
+      target.hp-=dmg;target.hitFlash=0.12;hero.atkTimer=1/h.speed;
+      sounds.hit.play(); // ЗВУК УДАРА
+      hero.anim='attack';hero.animT=0;hero.animLocked=true;
+      texts.push({x:target.x,y:target.y-30,text:'-'+dmg,life:0.6,color:'#ff6b6b'});
+      spawnParticles(target.x,target.y-20,'#ffcc66',5);
+      if(target.hp<=0){
+        target.dead=true;target.dying=0;state.kills++;
+        spawnParticles(target.x,target.y-20,'#e8c060',14);
+        var g=target.isBoss?GOLD_BASE*30:GOLD_BASE+Math.floor(state.wave/2);
+        state.gold+=g;
+        sounds.gold.play(); // ЗВУК ЗОЛОТА
         updateUI();
+        // ... (остальная логика получения золота)
+      }
     }
+  }
+  // ... (остальная часть update)
+}
+// ... (продолжение после функции update)
 
-    function toggleMenu() {
-        const m = document.getElementById('menu');
-        m.style.display = m.style.display === 'block' ? 'none' : 'block';
-    }
+function drawBg(){ /* ... ваш код отрисовки фона ... */ }
+function paintHero(c,cx,cy,s,sw){ /* ... ваш код отрисовки героя ... */ }
+function drawHero(){ /* ... ваш код вызова отрисовки ... */ }
 
-    function updateUI() {
-        document.getElementById('gold').innerText = state.gold;
-        document.getElementById('wave').innerText = state.wave;
-    }
+function drawHPBar(){
+  var ra=Math.max(0,Math.min(1,heroHpShown/state.maxHp));
+  var bx=16, by=18, bw=200, bh=18;
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.6)';
+  ctx.fillRect(bx-3, by-3, bw+6, bh+6);
+  var bg=ctx.createLinearGradient(0,by,0,by+bh);
+  bg.addColorStop(0,'#1a1a20'); bg.addColorStop(1,'#101014');
+  ctx.fillStyle=bg;
+  ctx.fillRect(bx, by, bw, bh);
+  var fill=ctx.createLinearGradient(0,by,0,by+bh);
+  fill.addColorStop(0,'#7ee07e'); fill.addColorStop(0.5,'#3fbf3f'); fill.addColorStop(1,'#1f8a1f');
+  ctx.fillStyle=fill;
+  ctx.fillRect(bx, by, bw*ra, bh);
+  ctx.strokeStyle='#c8a040'; ctx.lineWidth=2;
+  ctx.strokeRect(bx, by, bw, bh);
+  ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=1;
+  ctx.strokeRect(bx+2, by+2, bw-4, bh-4);
+  ctx.fillStyle='#e8e0c8';
+  ctx.font='bold 12px Georgia,serif';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText(Math.ceil(state.heroHp)+' / '+state.maxHp, bx+bw+10, by+bh/2);
+  ctx.restore();
+}
 
-    function draw() {
-        if (shake > 0) shake *= 0.9;
-        ctx.clearRect(0, 0, W, H);
-        ctx.save();
-        if (shake > 0.5) ctx.translate(Math.random() * shake - shake/2, Math.random() * shake - shake/2);
+function render(){
+  if(W<2||H<2)return;
+  ctx.clearRect(0,0,W,H);drawBg();drawHero();
+  for(var i=0;i<monsters.length;i++)drawMonster(monsters[i]);
+  // ... (остальной код рендера)
+  drawHPBar();
+}
 
-        // Монстр
-        if (monster.alive) {
-            ctx.fillStyle = '#a84a4a';
-            ctx.fillRect(monster.x, monster.y, 100, 100);
-            // Шкала здоровья
-            ctx.fillStyle = '#333';
-            ctx.fillRect(monster.x, monster.y - 20, 100, 10);
-            ctx.fillStyle = '#ff3333';
-            ctx.fillRect(monster.x, monster.y - 20, 100 * (monster.hp / monster.maxHp), 10);
-        }
+// Функции меню и UI
+function updateUI(){ /* ... логика обновления текста ... */ }
+function save(){ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
+function load(){ var s=localStorage.getItem(SAVE_KEY); if(s) state=JSON.parse(s); }
 
-        ctx.restore();
-        requestAnimationFrame(draw);
-    }
+// Обработчики кнопок меню уже используют звуки через делегирование в Части 1
+document.getElementById('btnTalents').onclick=function(){openMenu('talents')};
+document.getElementById('btnEquip').onclick=function(){openMenu('equip')};
+document.getElementById('btnShop').onclick=function(){openMenu('shop')};
+document.getElementById('btnDaily').onclick=function(){openMenu('daily')};
+document.getElementById('btnStats').onclick=function(){openMenu('stats')};
+document.getElementById('menuClose').onclick=function(){menu.classList.remove('open')};
 
-    draw();
+// Игровой цикл
+function loop(ts){
+  var dt=Math.min(0.1,(ts-(window.lastT||ts))/1000);
+  window.lastT=ts;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+load();
+requestAnimationFrame(loop);
+
+})(); // Конец IIFE
 </script>
 </body>
 </html>
