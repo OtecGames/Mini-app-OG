@@ -8,40 +8,40 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; overflow:hidden; background:#12141c; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; color:#e8e8f0; }
-  #app { display:flex; flex-direction:column; height:100vh; height:100dvh; padding-bottom:env(safe-area-inset-bottom); }
-
+  #app { display:flex; flex-direction:column; height:100%; padding-bottom:env(safe-area-inset-bottom); }
   #topbar {
     display:flex; justify-content:space-between; align-items:center;
     padding:10px 16px; background:rgba(20,22,32,0.9);
-    border-bottom:1px solid rgba(255,255,255,0.06);
-    flex-shrink:0;
+    border-bottom:1px solid rgba(255,255,255,0.06); flex-shrink:0;
   }
-  #gold { font-size:22px; font-weight:700; color:#ffd35c; font-variant-numeric:tabular-nums; }
+  #gold { font-size:22px; font-weight:700; color:#ffd35c; }
   #gold small { font-size:12px; color:#8a8fa3; font-weight:400; margin-left:4px; }
   #wave { font-size:13px; color:#8a8fa3; }
-
-  #stage { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; }
+  #stage { position:relative; flex:1; min-height:0; overflow:hidden; background:#151822; }
   canvas { display:block; width:100%; height:100%; }
-
   #upgrades {
     display:flex; gap:8px; padding:10px 12px;
     background:rgba(20,22,32,0.95);
-    border-top:1px solid rgba(255,255,255,0.06);
-    flex-shrink:0;
+    border-top:1px solid rgba(255,255,255,0.06); flex-shrink:0;
   }
   .upg {
     flex:1; background:#1e2230; border:1px solid rgba(255,255,255,0.08);
     border-radius:12px; padding:8px 6px; text-align:center;
-    font-size:11px; color:#c8ccd8; cursor:pointer; transition:transform .1s;
+    font-size:11px; color:#c8ccd8; cursor:pointer;
   }
-  .upg:active { transform:scale(0.96); }
   .upg .name { font-weight:600; font-size:12px; color:#fff; }
   .upg .lvl { font-size:10px; color:#6f7488; margin:2px 0; }
   .upg .cost { font-size:12px; color:#ffd35c; font-weight:600; margin-top:4px; }
   .upg.disabled { opacity:0.45; }
+  #err {
+    position:fixed; left:0; right:0; top:0; z-index:9999;
+    background:rgba(180,20,20,0.95); color:#fff; font-size:12px;
+    padding:10px; white-space:pre-wrap; display:none;
+  }
 </style>
 </head>
 <body>
+<div id="err"></div>
 <div id="app">
   <div id="topbar">
     <div id="gold">0 <small>золота</small></div>
@@ -56,402 +56,95 @@
 </div>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.ready(); tg.expand();
-if (tg.setHeaderColor) tg.setHeaderColor('#12141c');
-if (tg.setBackgroundColor) tg.setBackgroundColor('#12141c');
-
-const state = { gold: 0, dmgLvl: 1, spdLvl: 1, hpLvl: 1, wave: 1, kills: 0 };
-
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-function resize() {
-  const rect = canvas.parentElement.getBoundingClientRect();
-  W = Math.max(1, rect.width);
-  H = Math.max(1, rect.height);
-  canvas.width = Math.floor(W * DPR);
-  canvas.height = Math.floor(H * DPR);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+const errEl = document.getElementById('err');
+function showErr(msg) {
+  errEl.style.display = 'block';
+  errEl.textContent += msg + '\n';
 }
-window.addEventListener('resize', resize);
-window.addEventListener('orientationchange', () => setTimeout(resize, 200));
-
-const hero = { x: 0, y: 0, attackTimer: 0, swing: 0 };
-let monsters = [];
-let goldParticles = [];
-let floatingTexts = [];
-let spawnTimer = 0;
-
-const HERO_BASE_SPEED = 1.2;
-const MONSTER_BASE_HP = 10;
-const MONSTER_BASE_SPEED = 22;
-const GOLD_PER_KILL = 3;
-
-function heroStats() {
-  return {
-    dmg: 5 * state.dmgLvl,
-    speed: HERO_BASE_SPEED * (1 + (state.spdLvl - 1) * 0.15),
-    hp: 100 + (state.hpLvl - 1) * 25,
-  };
-}
-function monsterStats() {
-  const w = state.wave;
-  return {
-    hp: Math.floor(MONSTER_BASE_HP * Math.pow(1.18, w - 1)),
-    speed: MONSTER_BASE_SPEED + w * 2,
-  };
-}
-function spawnMonster() {
-  const s = monsterStats();
-  const side = Math.random() < 0.5 ? -1 : 1;
-  monsters.push({
-    x: side < 0 ? -40 : W + 40,
-    y: H * 0.72 + (Math.random() * 30 - 15),
-    hp: s.hp, maxHp: s.hp,
-    speed: s.speed, side,
-    hitFlash: 0, dead: false,
-  });
-}
-
-function roundRectPath(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
-function update(dt) {
-  if (W < 2 || H < 2) return;
-  const h = heroStats();
-  hero.x = W * 0.28;
-  hero.y = H * 0.72;
-
-  spawnTimer -= dt;
-  if (spawnTimer <= 0) {
-    spawnMonster();
-    spawnTimer = Math.max(0.6, 2.0 - state.wave * 0.05);
-  }
-
-  for (const m of monsters) {
-    if (m.dead) continue;
-    const dir = m.side < 0 ? 1 : -1;
-    m.x += dir * m.speed * dt;
-    if (m.hitFlash > 0) m.hitFlash -= dt;
-    if (Math.abs(m.x - hero.x) < 34) m.x -= dir * 20 * dt;
-  }
-
-  hero.attackTimer -= dt;
-  if (hero.attackTimer <= 0) {
-    const target = monsters.find(m => !m.dead && Math.abs(m.x - hero.x) < 90);
-    if (target) {
-      target.hp -= h.dmg;
-      target.hitFlash = 0.12;
-      hero.swing = 0.18;
-      hero.attackTimer = 1 / h.speed;
-      floatingTexts.push({ x: target.x, y: target.y - 30, text: '-' + h.dmg, life: 0.6, color: '#ff6b6b' });
-      if (target.hp <= 0) {
-        target.dead = true;
-        state.kills++;
-        const gold = GOLD_PER_KILL + Math.floor(state.wave / 2);
-        state.gold += gold;
-        for (let i = 0; i < 3; i++) {
-          goldParticles.push({
-            x: target.x, y: target.y,
-            tx: W * 0.5, ty: 16,
-            t: 0, dur: 0.7 + Math.random() * 0.2,
-            val: Math.ceil(gold / 3),
-          });
-        }
-        floatingTexts.push({ x: target.x, y: target.y - 50, text: '+' + gold, life: 0.9, color: '#ffd35c' });
-        state.wave = 1 + Math.floor(state.kills / 10);
-        updateUI();
-      }
-    }
-  }
-  if (hero.swing > 0) hero.swing -= dt;
-
-  monsters = monsters.filter(m => !m.dead);
-
-  for (const p of goldParticles) { p.t += dt; if (p.t >= p.dur) p.done = true; }
-  goldParticles = goldParticles.filter(p => !p.done);
-
-  for (const f of floatingTexts) { f.life -= dt; f.y -= 30 * dt; }
-  floatingTexts = floatingTexts.filter(f => f.life > 0);
-}
-
-function drawBackground() {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#1a1d2b');
-  g.addColorStop(0.6, '#232738');
-  g.addColorStop(1, '#151822');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.fillStyle = 'rgba(255,240,200,0.12)';
-  ctx.beginPath();
-  ctx.arc(W * 0.8, H * 0.18, 28, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#1b1f2e';
-  ctx.beginPath();
-  ctx.moveTo(0, H * 0.78);
-  ctx.lineTo(W, H * 0.78);
-  ctx.lineTo(W, H);
-  ctx.lineTo(0, H);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawHero() {
-  const x = hero.x, y = hero.y;
-  const swing = hero.swing > 0 ? Math.sin((1 - hero.swing / 0.18) * Math.PI) : 0;
-
-  ctx.save();
-  ctx.translate(x, y);
-
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.beginPath();
-  ctx.ellipse(0, 4, 22, 6, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // плащ
-  ctx.fillStyle = '#3a4a7a';
-  ctx.beginPath();
-  ctx.moveTo(-14, -34);
-  ctx.quadraticCurveTo(-22, -10, -16, 2);
-  ctx.lineTo(12, 2);
-  ctx.quadraticCurveTo(18, -12, 12, -34);
-  ctx.closePath();
-  ctx.fill();
-
-  // тело (без roundRect)
-  ctx.fillStyle = '#4a5a8a';
-  roundRectPath(-10, -38, 20, 26, 4);
-  ctx.fill();
-
-  // голова
-  ctx.fillStyle = '#e8c9a0';
-  ctx.beginPath();
-  ctx.arc(0, -48, 10, 0, Math.PI * 2);
-  ctx.fill();
-
-  // шлем/капюшон
-  ctx.fillStyle = '#2a3560';
-  ctx.beginPath();
-  ctx.arc(0, -50, 11, Math.PI, Math.PI * 2);
-  ctx.fill();
-
-  // ноги
-  ctx.strokeStyle = '#2a3050';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-5, -14); ctx.lineTo(-6, 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(5, -14); ctx.lineTo(6, 2); ctx.stroke();
-
-  // меч
-  ctx.save();
-  ctx.translate(10, -30);
-  ctx.rotate(-0.5 + swing * 1.4);
-  ctx.strokeStyle = '#d8dce8';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26, -8); ctx.stroke();
-  ctx.strokeStyle = '#8a6a3a';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(-2, 2); ctx.lineTo(2, -2); ctx.stroke();
-  ctx.restore();
-
-  ctx.restore();
-}
-
-function drawMonster(m) {
-  const x = m.x, y = m.y;
-  ctx.save();
-  ctx.translate(x, y);
-
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath();
-  ctx.ellipse(0, 4, 16, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : '#7a3a4a';
-  ctx.beginPath();
-  ctx.arc(0, -18, 16, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#3a1a22';
-  ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(-14, -42); ctx.lineTo(-5, -32); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(10, -30); ctx.lineTo(14, -42); ctx.lineTo(5, -32); ctx.fill();
-
-  ctx.fillStyle = '#ffcc33';
-  ctx.beginPath(); ctx.arc(-6, -20, 3, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(6, -20, 3, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(-3, -7); ctx.lineTo(0, -12); ctx.lineTo(3, -7); ctx.lineTo(6, -12); ctx.fill();
-
-  const w = 30, hpRatio = Math.max(0, m.hp / m.maxHp);
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(-w/2, -50, w, 4);
-  ctx.fillStyle = '#ff5555';
-  ctx.fillRect(-w/2, -50, w * hpRatio, 4);
-
-  ctx.restore();
-}
-
-function drawGoldParticles() {
-  for (const p of goldParticles) {
-    const k = p.t / p.dur;
-    const x = p.x + (p.tx - p.x) * k;
-    const y = p.y + (p.ty - p.y) * k - Math.sin(k * Math.PI) * 40;
-    ctx.fillStyle = '#ffd35c';
-    ctx.beginPath();
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff3c4';
-    ctx.beginPath();
-    ctx.arc(x - 1, y - 1, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function drawFloatingTexts() {
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 14px sans-serif';
-  for (const f of floatingTexts) {
-    ctx.globalAlpha = Math.max(0, f.life);
-    ctx.fillStyle = f.color;
-    ctx.fillText(f.text, f.x, f.y);
-  }
-  ctx.globalAlpha = 1;
-}
-
-function render() {
-  if (W < 2 || H < 2) return;
-  ctx.clearRect(0, 0, W, H);
-  drawBackground();
-  drawHero();
-  for (const m of monsters) drawMonster(m);
-  drawGoldParticles();
-  drawFloatingTexts();
-}
-
-const goldEl = document.getElementById('gold');
-const waveEl = document.getElementById('wave');
-
-function dmgCost() { return Math.floor(10 * Math.pow(1.6, state.dmgLvl - 1)); }
-function spdCost() { return Math.floor(15 * Math.pow(1.7, state.spdLvl - 1)); }
-function hpCost()  { return Math.floor(20 * Math.pow(1.8, state.hpLvl - 1)); }
-
-function formatNumber(n) {
-  if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
-  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
-  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
-  return Math.floor(n).toString();
-}
-
-function updateUI() {
-  goldEl.innerHTML = formatNumber(state.gold) + ' <small>золота</small>';
-  waveEl.textContent = 'Волна ' + state.wave;
-
-  document.querySelector('#u-dmg .lvl').textContent = 'Ур. ' + state.dmgLvl;
-  document.querySelector('#u-spd .lvl').textContent = 'Ур. ' + state.spdLvl;
-  document.querySelector('#u-hp .lvl').textContent = 'Ур. ' + state.hpLvl;
-
-  document.querySelector('#u-dmg .cost').textContent = dmgCost();
-  document.querySelector('#u-spd .cost').textContent = spdCost();
-  document.querySelector('#u-hp .cost').textContent = hpCost();
-
-  document.getElementById('u-dmg').classList.toggle('disabled', state.gold < dmgCost());
-  document.getElementById('u-spd').classList.toggle('disabled', state.gold < spdCost());
-  document.getElementById('u-hp').classList.toggle('disabled', state.gold < hpCost());
-}
-
-document.getElementById('u-dmg').onclick = () => {
-  if (state.gold >= dmgCost()) {
-    state.gold -= dmgCost(); state.dmgLvl++;
-    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-    updateUI(); save();
-  }
+window.onerror = function(msg, src, line, col) {
+  showErr('ERR: ' + msg + ' @' + line + ':' + col);
 };
-document.getElementById('u-spd').onclick = () => {
-  if (state.gold >= spdCost()) {
-    state.gold -= spdCost(); state.spdLvl++;
-    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-    updateUI(); save();
-  }
-};
-document.getElementById('u-hp').onclick = () => {
-  if (state.gold >= hpCost()) {
-    state.gold -= hpCost(); state.hpLvl++;
-    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-    updateUI(); save();
-  }
-};
-
-// ---------- сохранение ----------
-const SAVE_KEY = 'otecgames_strannik_v1';
-let saveTimer = 0;
-
-function save() {
-  try {
-    const data = JSON.stringify(state);
-    if (tg.CloudStorage) tg.CloudStorage.setItem(SAVE_KEY, data);
-    localStorage.setItem(SAVE_KEY, data);
-  } catch (e) {}
-}
-
-function load() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) Object.assign(state, JSON.parse(raw));
-  } catch (e) {}
-  updateUI();
-}
-
-if (tg.CloudStorage) {
-  tg.CloudStorage.getItem(SAVE_KEY, (err, val) => {
-    if (!err && val) {
-      try { Object.assign(state, JSON.parse(val)); } catch (e) {}
-      updateUI();
-    }
-  });
-}
-
-// ---------- цикл ----------
-let last = performance.now();
-function loop(now) {
-  const dt = Math.min((now - last) / 1000, 0.1);
-  last = now;
-
-  if (W < 2 || H < 2) resize();
-
-  update(dt);
-  render();
-
-  saveTimer += dt;
-  if (saveTimer > 5) { saveTimer = 0; save(); }
-
-  requestAnimationFrame(loop);
-}
-
-resize();
-setTimeout(resize, 300);
-load();
-updateUI();
-requestAnimationFrame(loop);
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) save();
+window.addEventListener('unhandledrejection', function(e) {
+  showErr('REJ: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
 });
-</script>
-</body>
-</html>
+
+try {
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) { try { tg.ready(); tg.expand(); } catch(e) {} }
+
+  const state = { gold: 0, dmgLvl: 1, spdLvl: 1, hpLvl: 1, wave: 1, kills: 0 };
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = Math.max(1, rect.width);
+    H = Math.max(1, rect.height);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  const hero = { x: 0, y: 0, attackTimer: 0, swing: 0 };
+  let monsters = [];
+  let goldParticles = [];
+  let floatingTexts = [];
+  let spawnTimer = 0;
+
+  const HERO_BASE_SPEED = 1.2;
+  const MONSTER_BASE_HP = 10;
+  const MONSTER_BASE_SPEED = 22;
+  const GOLD_PER_KILL = 3;
+
+  function heroStats() {
+    return {
+      dmg: 5 * state.dmgLvl,
+      speed: HERO_BASE_SPEED * (1 + (state.spdLvl - 1) * 0.15),
+      hp: 100 + (state.hpLvl - 1) * 25,
+    };
+  }
+  function monsterStats() {
+    const w = state.wave;
+    return {
+      hp: Math.floor(MONSTER_BASE_HP * Math.pow(1.18, w - 1)),
+      speed: MONSTER_BASE_SPEED + w * 2,
+    };
+  }
+  function spawnMonster() {
+    const s = monsterStats();
+    const side = Math.random() < 0.5 ? -1 : 1;
+    monsters.push({
+      x: side < 0 ? -40 : W + 40,
+      y: H * 0.72 + (Math.random() * 30 - 15),
+      hp: s.hp, maxHp: s.hp,
+      speed: s.speed, side,
+      hitFlash: 0, dead: false,
+    });
+  }
+
+  function roundRectPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function update(dt) {
+    if (W < 2 || H < 2) return;
+    const h = heroStats();
+    hero.x = W * 0.28;
+    hero.y = H * 0.72;
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnMonster();
+      spawnTimer = Math.max(0.6, 2.0 - state.wave *
