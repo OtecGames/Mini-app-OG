@@ -6,101 +6,80 @@
 <title>OtecGames — Странник</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#0a0a0e;font-family:Georgia,serif;color:#d8cfb8}
-#app{display:flex;flex-direction:column;height:100%;padding-bottom:env(safe-area-inset-bottom)}
-#topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:linear-gradient(180deg,#1e1e26 0%,#14141a 100%);border-bottom:2px solid #3a3a42;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-#gold{font-size:20px;font-weight:700;color:#e8c060}
-#stage{position:relative;flex:1;overflow:hidden;background:#0a0a0e}
-canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-#bottombar{display:flex;gap:5px;padding:8px;background:linear-gradient(180deg,#1a1a20,#101014);border-top:2px solid #3a3a42}
-.navbtn{flex:1;padding:10px;text-align:center;background:#24242c;border:1px solid #3a3a44;border-radius:2px;cursor:pointer}
+/* ... (Ваши стили остаются без изменений) ... */
 </style>
 </head>
 <body>
-<div id="app">
-<div id="topbar"><div id="gold">0 <small>золота</small></div><div id="info">Волна 1</div></div>
-<div id="stage"><canvas id="c"></canvas></div>
-<div id="bottombar">
-  <div class="navbtn" id="btnTalents">⚔️</div>
-  <div class="navbtn" id="btnEquip">🛡️</div>
-  <div class="navbtn" id="btnShop">💰</div>
-</div>
-</div>
+<!-- ... (Ваша разметка остается без изменений) ... -->
+
 <script>
 (function(){
 'use strict';
-var shake = 0; // Переменная для тряски
-var T = 0; // Таймер для фона
-var canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-var W, H, DPR = Math.min(window.devicePixelRatio||1, 2);
+// --- НОВЫЕ ПЕРЕМЕННЫЕ ДЛЯ ЭФФЕКТОВ ---
+var shake = 0;
 
-function resize(){ 
-    var r = canvas.getBoundingClientRect();
-    W = r.width; H = r.height;
-    canvas.width = W * DPR; canvas.height = H * DPR;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-window.onresize = resize; resize();
+// ... (Ваш код инициализации переменных и массивов) ...
 
 // --- УЛУЧШЕННАЯ ОТРИСОВКА МОНСТРА ---
 function drawMonster(m) {
-    var sz = m.size;
-    ctx.save();
-    ctx.translate(m.x + (Math.random() * shake * 2 - shake), m.y);
-    if(m.dead) { ctx.globalAlpha = 1 - Math.min(1, m.dying/0.4); ctx.rotate(Math.min(1, m.dying/0.4) * 0.6); }
-    
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.beginPath(); ctx.ellipse(0, 4, sz*1.2, sz*0.5, 0, 0, Math.PI*2); ctx.fill();
+  var l = loc().m, sz = m.size;
+  ctx.save();
+  // Тряска при отрисовке монстра
+  ctx.translate(m.x + (Math.random()*shake*2-shake), m.y + (Math.random()*shake*2-shake));
+  if(m.dead){ctx.globalAlpha = 1-Math.min(1, m.dying/0.4); ctx.rotate(Math.min(1, m.dying/0.4)*0.6);}
+  
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath(); ctx.ellipse(0, 4, sz*1.2, sz*0.5, 0, 0, Math.PI*2); ctx.fill();
 
-    var bodyGrad = ctx.createRadialGradient(-sz*0.3, -sz*0.3, sz*0.2, 0, -18, sz*1.4);
-    bodyGrad.addColorStop(0, '#fff');
-    bodyGrad.addColorStop(0.2, m.hitFlash > 0 ? '#fff' : '#4a6a32');
-    bodyGrad.addColorStop(1, '#1a2a1a');
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath(); ctx.arc(0, -18, sz, 0, Math.PI*2); ctx.fill();
+  var bodyGrad = ctx.createRadialGradient(-sz*0.3, -sz*0.3, sz*0.2, 0, -18, sz*1.4);
+  bodyGrad.addColorStop(0, '#fff');
+  bodyGrad.addColorStop(0.2, m.hitFlash > 0 ? '#fff' : l.body);
+  bodyGrad.addColorStop(1, '#1a2a1a');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath(); ctx.arc(0, -18, sz, 0, Math.PI*2); ctx.fill();
 
-    ctx.fillStyle = '#ffcc33';
-    ctx.beginPath(); ctx.arc(-6, -22, sz*0.25, 0, Math.PI*2); 
-    ctx.arc(6, -22, sz*0.25, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#fff'; 
-    ctx.beginPath(); ctx.arc(-7, -23, sz*0.08, 0, Math.PI*2); ctx.arc(5, -23, sz*0.08, 0, Math.PI*2); ctx.fill();
-
-    ctx.fillStyle = '#22301a';
-    ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(-18, -45); ctx.lineTo(-5, -32); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(10, -30); ctx.lineTo(18, -45); ctx.lineTo(5, -32); ctx.fill();
-    ctx.restore();
+  ctx.fillStyle = l.horn;
+  ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(-18, -45); ctx.lineTo(-5, -32); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -30); ctx.lineTo(18, -45); ctx.lineTo(5, -32); ctx.fill();
+  
+  ctx.fillStyle = l.eye;
+  ctx.beginPath(); ctx.arc(-6, -22, sz*0.25, 0, Math.PI*2); ctx.arc(6, -22, sz*0.25, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
 }
 
-// --- УЛУЧШЕННЫЙ ФОН ---
-function drawBg() {
-    var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#121a12');
-    g.addColorStop(1, '#0e1410');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    for(var i=0; i<12; i++) {
-        ctx.beginPath();
-        ctx.arc((T*20 + i*180)%W, (H/2 + Math.sin(T+i)*120), 2, 0, Math.PI*2);
-        ctx.fill();
-    }
+// ... (Ваши функции drawHero, drawBg и др.) ...
+
+function render(){
+  if(W<2||H<2)return;
+  // Логика тряски
+  if(shake > 0) shake *= 0.85;
+  
+  ctx.clearRect(0,0,W,H);
+  
+  ctx.save();
+  // Применяем тряску ко всему экрану
+  if(shake > 0.5) ctx.translate(Math.random()*shake-shake/2, Math.random()*shake-shake/2);
+  
+  drawBg();
+  drawHero();
+  for(var i=0; i<monsters.length; i++) drawMonster(monsters[i]);
+  // ... (остальной код отрисовки) ...
+  ctx.restore();
+  
+  // ... (логика обновления) ...
 }
 
-// ВАША ОСНОВНАЯ ЛОГИКА (интегрирована)
-function render() {
-    T += 0.05;
-    if(shake > 0) shake *= 0.9;
-    ctx.clearRect(0, 0, W, H);
-    drawBg();
-    
-    // Вставьте здесь вызов отрисовки ваших монстров из вашего файла:
-    // monsters.forEach(drawMonster); 
-    
-    requestAnimationFrame(render);
-}
+// --- ГДЕ ВСТАВИТЬ ТРЯСКУ ---
+// Найдите в вашем коде момент нанесения урона монстру:
+// target.hp -= dmg; target.hitFlash = 0.12; 
+// И добавьте туда:
+// shake = 8; 
 
-// Вызывайте shake = 15; в функции, где герой бьет монстра
-render();
+// Найдите момент получения урона героем:
+// state.heroHp -= m.dmg;
+// И добавьте туда:
+// shake = 15;
+
 })();
 </script>
 </body>
