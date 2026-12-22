@@ -84,7 +84,7 @@ if(tg){try{tg.ready();tg.expand();}catch(e){}}
 var BASE_DMG=5,BASE_HP=100,HP_STEP=25,AGI_STEP=0.012,AGI_MAX=0.35;
 var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
-var SAVE_KEY='otecgames_strannik_v29';
+var SAVE_KEY='otecgames_strannik_v30';
 
 var WEAPONS=[
  {icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
@@ -213,7 +213,7 @@ var HERO_SPR={
     jump:{name:'JUMP',frames:10,fps:12,loop:false},
     die:{name:'DIE',frames:10,fps:10,loop:false}
   },
-  scale:0.38
+  scale:0.19
 };
 var HERO_FRAMES={};
 var SPRITE_BBOX={};
@@ -269,13 +269,6 @@ function firstLoadedFrame(){
     }
   }
   return null;
-}
-function countLoaded(){
-  var total=0,ok=0;
-  Object.keys(HERO_FRAMES).forEach(function(st){
-    HERO_FRAMES[st].forEach(function(im){total++; if(im&&im.complete&&im.width>0)ok++;});
-  });
-  return ok+'/'+total;
 }
 
 function drawHeroAnim(st,x,y,flip,alpha){
@@ -474,10 +467,37 @@ function drawHero(){
   if(!ok){
     ctx.save();paintHero(ctx,hero.x,hero.y,1,sw);ctx.restore();
   }
-  ctx.save();ctx.translate(hero.x,hero.y);
-  var bw=44,ra=Math.max(0,heroHpShown/state.maxHp);
-  ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(-bw/2,-70,bw,6);
-  ctx.fillStyle=hero.hitFlash>0?'#ff8080':'#c03030';ctx.fillRect(-bw/2,-70,bw*ra,6);
+}
+
+// HP-бар в левом верхнем углу, зелёный, в рамке интерфейса
+function drawHPBar(){
+  var ra=Math.max(0,Math.min(1,heroHpShown/state.maxHp));
+  var bx=16, by=18, bw=200, bh=18;
+  // тень
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.6)';
+  ctx.fillRect(bx-3, by-3, bw+6, bh+6);
+  // подложка (тёмная, как панель)
+  var bg=ctx.createLinearGradient(0,by,0,by+bh);
+  bg.addColorStop(0,'#1a1a20'); bg.addColorStop(1,'#101014');
+  ctx.fillStyle=bg;
+  ctx.fillRect(bx, by, bw, bh);
+  // заполнение — зелёный градиент
+  var fill=ctx.createLinearGradient(0,by,0,by+bh);
+  fill.addColorStop(0,'#7ee07e'); fill.addColorStop(0.5,'#3fbf3f'); fill.addColorStop(1,'#1f8a1f');
+  ctx.fillStyle=fill;
+  ctx.fillRect(bx, by, bw*ra, bh);
+  // рамка в стиле интерфейса (золотистая)
+  ctx.strokeStyle='#c8a040'; ctx.lineWidth=2;
+  ctx.strokeRect(bx, by, bw, bh);
+  // внутренняя тонкая рамка
+  ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=1;
+  ctx.strokeRect(bx+2, by+2, bw-4, bh-4);
+  // текст
+  ctx.fillStyle='#e8e0c8';
+  ctx.font='bold 12px Georgia,serif';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText(Math.ceil(state.heroHp)+' / '+state.maxHp, bx+bw+10, by+bh/2);
   ctx.restore();
 }
 
@@ -505,6 +525,7 @@ function render(){
   ctx.textAlign='center';ctx.font='bold 14px Georgia,serif';ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=4;
   for(var i=0;i<texts.length;i++){var f=texts[i];ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y)}
   ctx.shadowBlur=0;ctx.globalAlpha=1;
+  drawHPBar();
 }
 
 var goldEl=document.getElementById('gold'),infoEl=document.getElementById('info');
@@ -570,7 +591,7 @@ function buildEquipTab(){
     var img=firstLoadedFrame();
     if(img){
       var bb=SPRITE_BBOX[img.src];
-      var s=0.38;
+      var s=0.19;
       var srcX=bb?bb.sx:0,srcY=bb?bb.sy:0,srcW=bb?bb.sw:img.width,srcH=bb?bb.sh:img.height;
       var w=srcW*s,h=srcH*s;
       c.drawImage(img,srcX,srcY,srcW,srcH,r.width/2-w/2,r.height*0.8-h,w,h);
