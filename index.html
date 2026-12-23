@@ -86,9 +86,15 @@ var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
 var SAVE_KEY='otecgames_strannik_v30';
 var BBOX_KEY='otecgames_bbox_v1';
-var HURT_COOLDOWN=0.45;          // <-- реже анимация получения урона
-var HIT_FLASH_DUR=0.09;          // <-- короче вспышка, не мигает
+var HURT_COOLDOWN=0.45;
+var HIT_FLASH_DUR=0.09;
 var HERO_BASE_SPEED=120;
+
+/* --- ТОЧКИ СТОЛКНОВЕНИЯ --- */
+var STOP_HERO=96;   // на каком расстоянии герой останавливается от крипа
+var STOP_MON=68;    // на каком расстоянии крип останавливается от героя
+var ATK_RANGE=112;  // дальность удара героя
+var ATK_RANGE_BOSS=140;
 
 var WEAPONS=[
  {icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
@@ -139,10 +145,10 @@ var state={gold:0,dmgLvl:1,hpLvl:1,agiLvl:1,wave:1,kills:0,
   weaponLvl:0,helmetLvl:0,chestLvl:0,shieldLvl:0,legsLvl:0,bootsLvl:0};
 
 var LOCATIONS=[
- {name:'Тёмный лес',skyTop:'#121a12',skyBot:'#1a2a1a',ground:'#0e1410',accent:'#3a6a3a',kind:'goblin',m:{body:'#4a6a32',horn:'#22301a',eye:'#ffcc33',size:16}},
- {name:'Пещеры',skyTop:'#101018',skyBot:'#1a1a24',ground:'#0c0c12',accent:'#3a3a5a',kind:'golem',m:{body:'#5a5a6a',horn:'#2a2a3a',eye:'#ff7733',size:17}},
- {name:'Пустошь',skyTop:'#221a12',skyBot:'#2e2214',ground:'#1a120c',accent:'#6a4a2a',kind:'troll',m:{body:'#8a7a5a',horn:'#3a2e1e',eye:'#ffaa33',size:15}},
- {name:'Ледяная крепость',skyTop:'#121c2e',skyBot:'#1a2a3e',ground:'#101824',accent:'#4a7aaa',kind:'yeti',m:{body:'#5a8aaa',horn:'#243e5a',eye:'#aaddff',size:19}}
+ {name:'Тёмный лес',skyTop:'#121a12',skyBot:'#1a2a1a',ground:'#0e1410',accent:'#3a6a3a',kind:'goblin',m:{body:'#4a6a32',belly:'#6a8a4a',horn:'#22301a',eye:'#ffcc33',size:16,skin:'#5a7a3a'}},
+ {name:'Пещеры',skyTop:'#101018',skyBot:'#1a1a24',ground:'#0c0c12',accent:'#3a3a5a',kind:'golem',m:{body:'#5a5a6a',belly:'#7a7a8a',horn:'#2a2a3a',eye:'#ff7733',size:17,skin:'#6a6a7a'}},
+ {name:'Пустошь',skyTop:'#221a12',skyBot:'#2e2214',ground:'#1a120c',accent:'#6a4a2a',kind:'troll',m:{body:'#8a7a5a',belly:'#a89a7a',horn:'#3a2e1e',eye:'#ffaa33',size:15,skin:'#9a8a6a'}},
+ {name:'Ледяная крепость',skyTop:'#121c2e',skyBot:'#1a2a3e',ground:'#101824',accent:'#4a7aaa',kind:'yeti',m:{body:'#5a8aaa',belly:'#8ab8d8',horn:'#243e5a',eye:'#aaddff',size:19,skin:'#6a9aba'}}
 ];
 function locIdx(){return Math.floor((state.wave-1)/LOC_WAVES)%LOCATIONS.length}
 function loc(){return LOCATIONS[locIdx()]}
@@ -203,8 +209,8 @@ function spawnGroup(){
 }
 function spawnMonster(isBossMon,ms,index,total){
   var l=loc();
-  var baseX=W+40+(index||0)*46+Math.random()*14;
-  var baseY=hero.y+((index||0)-((total||1)-1)/2)*26+(Math.random()*8-4);
+  var baseX=W+60+(index||0)*58+Math.random()*16;
+  var baseY=hero.y+((index||0)-((total||1)-1)/2)*30+(Math.random()*10-5);
   var hp=isBossMon?ms.hp*8:ms.hp;
   var kind=l.kind;
   if(kind==='golem' && Math.random()<0.45) kind='zombie';
@@ -235,7 +241,6 @@ var HERO_SPR={
 var HERO_FRAMES={};
 var SPRITE_BBOX={};
 
-// --- кэш bbox в localStorage ---
 var bboxCache={};
 (function(){
   try{var raw=localStorage.getItem(BBOX_KEY);if(raw)bboxCache=JSON.parse(raw)||{};}catch(e){bboxCache={};}
@@ -351,7 +356,6 @@ function update(dt){
   if(hero.swingTimer>0){hero.swingTimer-=dt;hero.swing=Math.sin((1-hero.swingTimer/0.18)*Math.PI);}else hero.swing=0;
   hero.moving=false;
 
-  // смерть героя: проигрываем die, потом респавн
   if(hero.dying){
     hero.deathTimer+=dt;hero.animT+=dt;hero.anim='die';
     var dieDur=HERO_SPR.anims.die.frames/HERO_SPR.anims.die.fps;
@@ -387,7 +391,7 @@ function update(dt){
     var nearestNow=null;
     for(var ni=0;ni<aliveNow.length;ni++){if(!nearestNow||aliveNow[ni].x<nearestNow.x)nearestNow=aliveNow[ni];}
     if(nearestNow){
-      var stopDist=nearestNow.isBoss?60:48,dx=nearestNow.x-hero.x;
+      var stopDist=nearestNow.isBoss?STOP_HERO+20:STOP_HERO,dx=nearestNow.x-hero.x;
       if(dx>stopDist){hero.x+=h.moveSpd*dt;if(hero.x>nearestNow.x-stopDist)hero.x=nearestNow.x-stopDist;hero.moving=true;hero.walk+=dt*10;hero.flip=false;}
       else hero.flip=false;
     }else{if(hero.x>80){hero.x=Math.max(80,hero.x-h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;hero.flip=true;}}
@@ -402,7 +406,7 @@ function update(dt){
   for(var i=0;i<monsters.length;i++){
     var m=monsters[i];
     if(m.dead){m.dying+=dt;continue;}
-    var dist=m.x-hero.x,stopD=m.isBoss?46:34;
+    var dist=m.x-hero.x,stopD=m.isBoss?STOP_MON+18:STOP_MON;
     if(m.atkAnim>0)m.atkAnim-=dt;
     if(m===nearest&&dist<=stopD){
       m.atkTimer-=dt;
@@ -415,7 +419,6 @@ function update(dt){
           state.heroHp-=m.dmg;hero.hitFlash=HIT_FLASH_DUR;
           texts.push({x:hero.x,y:hero.y-60,text:'-'+m.dmg,life:0.6,color:'#ff5555'});
           spawnParticles(hero.x,hero.y-30,'#ff5555',8);
-          // hurt-анимация не чаще HURT_COOLDOWN, и не поверх атаки
           if(hero.hurtCooldown<=0 && hero.anim!=='attack'){
             hero.anim='hurt';hero.animT=0;hero.animLocked=true;hero.hurtCooldown=HURT_COOLDOWN;
           }
@@ -438,12 +441,13 @@ function update(dt){
   hero.atkTimer-=dt;
   if(hero.atkTimer<=0){
     var target=null;
-    for(var i=0;i<monsters.length;i++){var m=monsters[i];if(!m.dead&&m.x-hero.x<(m.isBoss?90:80)&&m.x-hero.x>-10){target=m;break}}
+    var atkRange=ATK_RANGE;
+    for(var i=0;i<monsters.length;i++){var m=monsters[i];if(!m.dead&&m.x-hero.x<(m.isBoss?ATK_RANGE_BOSS:atkRange)&&m.x-hero.x>-20){target=m;break}}
     if(target){
       var dmg=h.dmg;if(Date.now()<state.boostUntil)dmg*=2;
       target.hp-=dmg;target.hitFlash=0.12;hero.atkTimer=1/h.speed;
       hero.anim='attack';hero.animT=0;hero.animLocked=true;
-      hero.swingTimer=0.18; // запуск взмаха
+      hero.swingTimer=0.18;
       hero.flip=false;
       texts.push({x:target.x,y:target.y-30,text:'-'+dmg,life:0.6,color:'#ff6b6b'});
       spawnParticles(target.x,target.y-20,'#ffcc66',5);
@@ -455,7 +459,6 @@ function update(dt){
         var goldFlash=document.getElementById('gold');
         goldFlash.style.transition='none';goldFlash.style.transform='scale(1.15)';
         setTimeout(function(){goldFlash.style.transition='transform .25s';goldFlash.style.transform='scale(1)';},10);
-        // золото летит к шапке (координаты канваса)
         for(var k=0;k<(target.isBoss?10:3);k++)goldP.push({x:target.x,y:target.y,tx:40,ty:-topbarH*0.5,t:0,dur:0.7+Math.random()*0.2});
         texts.push({x:target.x,y:target.y-50,text:'+'+g,life:0.9,color:'#ffd35c'});
       }
@@ -552,19 +555,111 @@ function drawHPBar(){
   ctx.restore();
 }
 
-function drawMonsterFallback(m){
-  var l=loc().m,sz=m.size;ctx.save();ctx.translate(m.x,m.y);
-  if(m.dead){ctx.globalAlpha=1-Math.min(1,m.dying/0.4);ctx.rotate(Math.min(1,m.dying/0.4)*0.6);}
-  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,4,sz,5,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=m.hitFlash>0?'#fff':l.body;ctx.beginPath();ctx.arc(0,-18,sz,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=l.horn;ctx.beginPath();ctx.moveTo(-10,-30);ctx.lineTo(-14,-42);ctx.lineTo(-5,-32);ctx.fill();ctx.beginPath();ctx.moveTo(10,-30);ctx.lineTo(14,-42);ctx.lineTo(5,-32);ctx.fill();
-  ctx.fillStyle=l.eye;ctx.beginPath();ctx.arc(-6,-20,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(6,-20,3,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ddd';ctx.beginPath();ctx.moveTo(-6,-12);ctx.lineTo(-3,-7);ctx.lineTo(0,-12);ctx.lineTo(3,-7);ctx.lineTo(6,-12);ctx.fill();
+/* === ЧЕЛОВЕКОПОДОБНЫЕ КРИПЫ === */
+function drawCreature(m){
+  var l=loc().m,sz=m.size,kind=m.kind;
+  ctx.save();
+  ctx.translate(m.x,m.y);
+  if(m.dead){
+    var k=Math.min(1,m.dying/0.4);
+    ctx.globalAlpha=1-k;ctx.rotate(k*0.7);
+  }
+  var bodyColor=m.hitFlash>0?'#ffffff':l.body;
+  var bellyColor=m.hitFlash>0?'#ffffff':(l.belly||l.body);
+  var skinColor=m.hitFlash>0?'#ffffff':(l.skin||l.body);
+  var bob=Math.sin(m.walk)*2;
+  var atk=Math.max(0,m.atkAnim)*3;
+
+  // тень
+  ctx.fillStyle='rgba(0,0,0,.4)';
+  ctx.beginPath();ctx.ellipse(0,3,sz*0.9,5,0,0,Math.PI*2);ctx.fill();
+
+  // ноги
+  ctx.strokeStyle=bodyColor;ctx.lineWidth=sz*0.3;ctx.lineCap='round';
+  var legSwing=Math.sin(m.walk)*5;
+  ctx.beginPath();ctx.moveTo(-sz*0.28,0);ctx.lineTo(-sz*0.28-legSwing*0.35,-sz*0.55+bob*0.3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(sz*0.28,0);ctx.lineTo(sz*0.28+legSwing*0.35,-sz*0.55+bob*0.3);ctx.stroke();
+
+  // туловище
+  ctx.fillStyle=bodyColor;
+  rr(-sz*0.52,-sz*1.45+bob,sz*1.04,sz*0.95,sz*0.25);ctx.fill();
+  // живот
+  ctx.fillStyle=bellyColor;
+  ctx.beginPath();ctx.ellipse(0,-sz*0.9+bob,sz*0.32,sz*0.38,0,0,Math.PI*2);ctx.fill();
+
+  // руки
+  ctx.strokeStyle=skinColor;ctx.lineWidth=sz*0.24;
+  var armSwing=Math.sin(m.walk+Math.PI)*4;
+  ctx.beginPath();ctx.moveTo(-sz*0.52,-sz*1.25+bob);ctx.lineTo(-sz*0.92,-sz*0.75+bob+armSwing*0.3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(sz*0.52,-sz*1.25+bob);ctx.lineTo(sz*0.95+atk*3,-sz*0.85+bob-atk*2.5);ctx.stroke();
+
+  // оружие в руке (дубинка/меч)
+  ctx.save();
+  ctx.translate(sz*0.95+atk*3,-sz*0.85+bob-atk*2.5);
+  ctx.rotate(0.35-atk*0.5);
+  ctx.strokeStyle='#8a6a3a';ctx.lineWidth=sz*0.14;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(sz*0.55,-sz*0.55);ctx.stroke();
+  ctx.fillStyle='#b0a080';
+  ctx.beginPath();ctx.arc(sz*0.55,-sz*0.55,sz*0.2,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+
+  // голова
+  var headY=-sz*1.85+bob;
+  ctx.fillStyle=bodyColor;
+  ctx.beginPath();ctx.ellipse(0,headY,sz*0.55,sz*0.5,0,0,Math.PI*2);ctx.fill();
+  // морда/лицо
+  ctx.fillStyle=bellyColor;
+  ctx.beginPath();ctx.ellipse(0,headY+sz*0.08,sz*0.34,sz*0.28,0,0,Math.PI*2);ctx.fill();
+
+  // уши / рога
+  ctx.fillStyle=l.horn;
+  if(kind==='goblin'||kind==='zombie'){
+    // длинные уши гоблина
+    ctx.beginPath();ctx.moveTo(-sz*0.45,headY-sz*0.05);ctx.lineTo(-sz*1.0,headY-sz*0.35);ctx.lineTo(-sz*0.4,headY-sz*0.35);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(sz*0.45,headY-sz*0.05);ctx.lineTo(sz*1.0,headY-sz*0.35);ctx.lineTo(sz*0.4,headY-sz*0.35);ctx.closePath();ctx.fill();
+  }else if(kind==='golem'){
+    // рога голема
+    ctx.beginPath();ctx.moveTo(-sz*0.32,headY-sz*0.38);ctx.lineTo(-sz*0.52,headY-sz*0.9);ctx.lineTo(-sz*0.14,headY-sz*0.44);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(sz*0.32,headY-sz*0.38);ctx.lineTo(sz*0.52,headY-sz*0.9);ctx.lineTo(sz*0.14,headY-sz*0.44);ctx.closePath();ctx.fill();
+  }else if(kind==='troll'){
+    // один рог/горб
+    ctx.beginPath();ctx.moveTo(0,headY-sz*0.42);ctx.lineTo(-sz*0.2,headY-sz*0.85);ctx.lineTo(sz*0.2,headY-sz*0.85);ctx.closePath();ctx.fill();
+  }else{
+    // йети — мех
+    ctx.beginPath();ctx.arc(-sz*0.3,headY-sz*0.3,sz*0.18,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(sz*0.3,headY-sz*0.3,sz*0.18,0,Math.PI*2);ctx.fill();
+  }
+
+  // глаза
+  ctx.fillStyle='#1a0e0e';
+  ctx.beginPath();ctx.arc(-sz*0.2,headY-sz*0.05,sz*0.13,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sz*0.2,headY-sz*0.05,sz*0.13,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=m.hitFlash>0?'#ff4444':l.eye;
+  ctx.beginPath();ctx.arc(-sz*0.18,headY-sz*0.05,sz*0.07,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sz*0.18,headY-sz*0.05,sz*0.07,0,Math.PI*2);ctx.fill();
+
+  // брови (злые)
+  ctx.strokeStyle=l.horn;ctx.lineWidth=sz*0.1;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-sz*0.34,headY-sz*0.2);ctx.lineTo(-sz*0.1,headY-sz*0.12);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(sz*0.34,headY-sz*0.2);ctx.lineTo(sz*0.1,headY-sz*0.12);ctx.stroke();
+
+  // пасть с клыками
+  ctx.fillStyle='#1a0e0e';
+  ctx.beginPath();ctx.moveTo(-sz*0.26,headY+sz*0.2);ctx.quadraticCurveTo(0,headY+sz*0.42,sz*0.26,headY+sz*0.2);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e8e0c8';
+  ctx.beginPath();ctx.moveTo(-sz*0.18,headY+sz*0.24);ctx.lineTo(-sz*0.1,headY+sz*0.38);ctx.lineTo(-sz*0.02,headY+sz*0.24);ctx.fill();
+  ctx.beginPath();ctx.moveTo(sz*0.18,headY+sz*0.24);ctx.lineTo(sz*0.1,headY+sz*0.38);ctx.lineTo(sz*0.02,headY+sz*0.24);ctx.fill();
+
+  // дуга замаха
+  if(m.atkAnim>0){
+    ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(-sz*0.4,headY,sz*0.95,-0.6,0.6);ctx.stroke();
+  }
   ctx.restore();
 }
 function drawMonster(m){
-  drawMonsterFallback(m);
-  if(!m.dead){var w=m.isBoss?50:30,ra=Math.max(0,m.hp/m.maxHp);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(m.x-w/2,m.y-50,w,m.isBoss?6:4);ctx.fillStyle=m.isBoss?'#d02030':'#b03838';ctx.fillRect(m.x-w/2,m.y-50,w*ra,m.isBoss?6:4);}
+  drawCreature(m);
+  if(!m.dead){var w=m.isBoss?50:30,ra=Math.max(0,m.hp/m.maxHp);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(m.x-w/2,m.y-56,w,m.isBoss?6:4);ctx.fillStyle=m.isBoss?'#d02030':'#b03838';ctx.fillRect(m.x-w/2,m.y-56,w*ra,m.isBoss?6:4);}
 }
 function render(){
   if(W<2||H<2)return;
