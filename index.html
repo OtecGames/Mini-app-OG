@@ -184,7 +184,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
         <path d="M4 29 H28" stroke="#1a2028" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
     </div>
-    <div class="lbl">Х-ки</div>
+    <div class="lbl">Топ</div>
   </div>
 </div>
 </div>
@@ -1183,7 +1183,7 @@ document.getElementById('btnTalents').onclick=function(){openMenu('talents')};
 document.getElementById('btnEquip').onclick=function(){openMenu('equip')};
 document.getElementById('btnShop').onclick=function(){openMenu('shop')};
 document.getElementById('btnDaily').onclick=function(){openMenu('daily')};
-document.getElementById('btnStats').onclick=function(){openMenu('stats')};
+document.getElementById('btnStats').onclick=function(){openMenu('leaderboard')};
 document.getElementById('menuClose').onclick=function(){menu.classList.remove('open')};
 menu.onclick=function(e){if(e.target===menu)menu.classList.remove('open')};
 
@@ -1350,6 +1350,26 @@ function renderMenu(){
     var reward=20+newStreak*10;
     menuContent.innerHTML='<div class="item"><div class="item-icon">'+ITEM_ICONS.boost+'</div><div style="flex:1"><div class="t">Бонус дня</div><div class="d">Серия: '+newStreak+' дн. Награда: '+reward+' золота</div></div><button id="mi-daily" '+(can?'':'disabled')+'>'+(can?'Забрать':'Уже сегодня')+'</button></div>';
     document.getElementById('mi-daily').onclick=function(){if(state.lastDaily!==today){state.gold+=reward;state.streak=newStreak;state.lastDaily=today;save();renderMenu();updateUI()}};
+  }else if(currentTab==='leaderboard'){
+    menuTitle.textContent='Таблица лидеров';
+    menuContent.innerHTML='<div class="stat-row"><span>Загрузка...</span><span></span></div>';
+    (async function(){
+      try{
+        var r=await fetch(SUPABASE_URL+'/functions/v1/game-api',{
+          method:'POST',
+          headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+          body:JSON.stringify({initData:tgInitData,action:'leaderboard'})
+        });
+        var data=await r.json();
+        if(!Array.isArray(data)||!data.length){menuContent.innerHTML='<div class="stat-row"><span>Пока нет игроков</span><span></span></div>';return;}
+        var html='';
+        data.forEach(function(row,i){
+          var medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.';
+          html+='<div class="stat-row"><span>'+medal+' ID '+row.telegram_id+'</span><span>Волна '+row.wave+' · Ур. '+row.level+'</span></div>';
+        });
+        menuContent.innerHTML=html;
+      }catch(e){menuContent.innerHTML='<div class="stat-row"><span>Ошибка загрузки</span><span></span></div>';}
+    })();
   }else if(currentTab==='stats'){
     menuTitle.textContent='Х-ки';var hs=heroStats();
     var boostActive=Date.now()<state.boostUntil;
@@ -1458,4 +1478,4 @@ resize();hero.x=80;hero.y=H*GROUND_Y_FRAC;updateUI();requestAnimationFrame(loop)
 })();
 </script>
 </body>
-</html>
+</html>  
