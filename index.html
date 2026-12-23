@@ -96,8 +96,6 @@ var ATK_RANGE=112;
 var ATK_RANGE_BOSS=140;
 var BATTLE_ANCHOR=0.58;
 var SPAWN_X=0.78;
-
-/* размер крипов: было 16-19, стало крупнее */
 var CREEP_SIZE_MULT=1.35;
 
 var WEAPONS=[
@@ -175,7 +173,7 @@ function resize(){
 window.addEventListener('resize',resize);setTimeout(resize,100);setTimeout(resize,400);
 
 var hero={x:80,y:0,atkTimer:0,swing:0,swingTimer:0,hitFlash:0,dodgeFlash:0,
-  hurtCooldown:0,walk:0,moving:false,flip:false,
+  hurtCooldown:0,walk:0,moving:false,
   anim:'idle',animT:0,animLocked:false,dying:false,deathTimer:0};
 var monsters=[],goldP=[],texts=[],groupSpawned=false,particles=[];
 var waveTransition=false,heroHpShown=BASE_HP,T=0;
@@ -210,7 +208,6 @@ function monStats(){
 function spawnGroup(){
   if(isBossWave()){spawnMonster(true,monStats(),0,1);groupSpawned=true;return}
   var ms=monStats();
-  /* группа: общая точка спавна, небольшой разброс вокруг неё */
   var cx=W*SPAWN_X+Math.random()*20;
   var cy=hero.y+(Math.random()*20-10);
   for(var i=0;i<GROUP_SIZE;i++){
@@ -326,7 +323,7 @@ function firstLoadedFrame(){
   return null;
 }
 
-function drawHeroAnim(st,x,y,flip,alpha){
+function drawHeroAnim(st,x,y,alpha){
   var def=HERO_SPR.anims[st]||HERO_SPR.anims.idle;
   var frames=HERO_FRAMES[st]||HERO_FRAMES.idle;
   var img=null;
@@ -348,7 +345,6 @@ function drawHeroAnim(st,x,y,flip,alpha){
   ctx.save();
   ctx.globalAlpha=alpha===undefined?1:alpha;
   ctx.translate(x,y);
-  if(flip)ctx.scale(-1,1);
   ctx.fillStyle='rgba(0,0,0,.35)';
   ctx.beginPath();ctx.ellipse(0,2,w*0.35,5,0,0,Math.PI*2);ctx.fill();
   ctx.drawImage(img,srcX,srcY,srcW,srcH,-w/2,-h,w,h);
@@ -392,7 +388,7 @@ function update(dt){
   }
 
   if(waveTransition){
-    hero.x += h.moveSpd + 400*dt;hero.moving=true;hero.walk += dt*10;hero.flip=false;
+    hero.x += h.moveSpd + 400*dt;hero.moving=true;hero.walk += dt*10;
     if(hero.x>W+60){
       waveTransition=false;state.wave++;groupSpawned=false;
       state.heroHp=heroStats().maxHp;heroHpShown=state.heroHp;hero.x=-60;
@@ -408,13 +404,12 @@ function update(dt){
     if(nearestNow){
       var stopDist=nearestNow.isBoss?STOP_HERO+20:STOP_HERO,dx=nearestNow.x-hero.x;
       var targetX=Math.min(nearestNow.x-stopDist,anchorX);
-      if(hero.x<targetX){hero.x=Math.min(targetX,hero.x+h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;hero.flip=false;}
-      else if(hero.x>targetX&&hero.x>80){hero.x=Math.max(targetX,hero.x-h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;hero.flip=true;}
-      else hero.flip=false;
+      if(hero.x<targetX){hero.x=Math.min(targetX,hero.x+h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
+      else if(hero.x>targetX&&hero.x>80){hero.x=Math.max(targetX,hero.x-h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
     }else{
       var homeX=W*0.32;
-      if(hero.x>homeX+2){hero.x=Math.max(homeX,hero.x-h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;hero.flip=true;}
-      else if(hero.x<homeX-2){hero.x=Math.min(homeX,hero.x+h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;hero.flip=false;}
+      if(hero.x>homeX+2){hero.x=Math.max(homeX,hero.x-h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
+      else if(hero.x<homeX-2){hero.x=Math.min(homeX,hero.x+h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
     }
   }
 
@@ -469,8 +464,6 @@ function update(dt){
       target.hp-=dmg;target.hitFlash=0.12;hero.atkTimer=1/h.speed;
       hero.anim='attack';hero.animT=0;hero.animLocked=true;
       hero.swingTimer=0.18;
-      /* герой всегда смотрит в сторону крипов, не разворачивается на атаке */
-      hero.flip=false;
       texts.push({x:target.x,y:target.y-30,text:'-'+dmg,life:0.6,color:'#ff6b6b'});
       spawnParticles(target.x,target.y-20,'#ffcc66',5);
       if(target.hp<=0){
@@ -543,11 +536,10 @@ function paintHero(c,cx,cy,s,sw){
 
 function drawHero(){
   var alpha=hero.dodgeFlash>0?0.6:1;
-  var sw=hero.swing||0;
-  var ok=drawHeroAnim(hero.anim,hero.x,hero.y,hero.flip,alpha);
+  var ok=drawHeroAnim(hero.anim,hero.x,hero.y,alpha);
   if(!ok){
     ctx.save();
-    paintHero(ctx,hero.x,hero.y,1,sw);
+    paintHero(ctx,hero.x,hero.y,1,hero.swing||0);
     ctx.restore();
   }
 }
