@@ -2,20 +2,96 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Forest Racer v3 — камера привязана к машине</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Forest Racer v4 — мобильное управление</title>
 <style>
-  html,body{margin:0;overflow:hidden;background:#000;font-family:system-ui,sans-serif;}
-  #hud{position:fixed;top:16px;left:16px;color:#fff;text-shadow:0 2px 6px #000;font-size:14px;line-height:1.6;pointer-events:none;z-index:10;}
-  #hud b{font-size:22px;}
-  #hud .row{display:flex;gap:10px;}
+  html,body{
+    margin:0;overflow:hidden;background:#000;
+    font-family:system-ui,sans-serif;
+    touch-action:none;
+    -webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #hud{position:fixed;top:12px;left:12px;color:#fff;text-shadow:0 2px 6px #000;
+       font-size:13px;line-height:1.5;pointer-events:none;z-index:10;}
+  #hud b{font-size:20px;}
+  #hud .row{display:flex;gap:8px;align-items:baseline;}
   #hud .lbl{opacity:.75;}
-  #cam{position:fixed;bottom:16px;left:16px;color:#fff;text-shadow:0 2px 6px #000;font-size:13px;line-height:1.6;pointer-events:none;z-index:10;opacity:.85;}
-  #cam kbd{background:rgba(0,0,0,.5);border:1px solid #555;border-radius:4px;padding:1px 6px;font-family:monospace;}
+  #lap{position:fixed;top:12px;right:12px;color:#fff;text-shadow:0 2px 6px #000;
+       font-size:13px;line-height:1.5;text-align:right;pointer-events:none;z-index:10;}
+  #lap b{font-size:20px;}
   #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
-       color:#fff;font-size:26px;text-shadow:0 4px 12px #000;pointer-events:none;opacity:0;transition:opacity .4s;z-index:10;padding:20px;}
+       color:#fff;font-size:22px;text-shadow:0 4px 12px #000;pointer-events:none;opacity:0;
+       transition:opacity .4s;z-index:30;padding:20px;}
   #msg.show{opacity:1;}
-  #lap{position:fixed;top:16px;right:16px;color:#fff;text-shadow:0 2px 6px #000;font-size:14px;line-height:1.6;text-align:right;pointer-events:none;z-index:10;}
-  #lap b{font-size:22px;}
+
+  /* ============ ДЖОЙСТИК ============ */
+  #joyZone{
+    position:fixed;left:24px;bottom:24px;
+    width:150px;height:150px;border-radius:50%;
+    background:rgba(255,255,255,0.08);
+    border:2px solid rgba(255,255,255,0.35);
+    backdrop-filter:blur(4px);
+    touch-action:none;z-index:20;
+  }
+  #joyBase{
+    position:absolute;left:50%;top:50%;
+    width:64px;height:64px;border-radius:50%;
+    background:rgba(255,255,255,0.35);
+    border:2px solid rgba(255,255,255,0.7);
+    transform:translate(-50%,-50%);
+    box-shadow:0 4px 14px rgba(0,0,0,0.5);
+    transition:background .15s;
+  }
+  #joyZone.active #joyBase{background:rgba(255,255,255,0.55);}
+  #joyZone::after{
+    content:'РУЛЬ';position:absolute;left:50%;top:-22px;transform:translateX(-50%);
+    font-size:11px;color:rgba(255,255,255,0.6);letter-spacing:1px;
+  }
+
+  /* ============ ПЕДАЛИ ============ */
+  #pedals{
+    position:fixed;right:24px;bottom:24px;
+    display:flex;flex-direction:column;gap:14px;align-items:flex-end;
+    touch-action:none;z-index:20;
+  }
+  .pedal{
+    width:96px;height:96px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;color:#fff;letter-spacing:1px;
+    text-shadow:0 2px 4px #000;
+    border:2px solid rgba(255,255,255,0.45);
+    backdrop-filter:blur(4px);
+    box-shadow:0 4px 14px rgba(0,0,0,0.5);
+    transition:transform .08s, background .08s;
+    touch-action:none;
+  }
+  .pedal:active,.pedal.active{transform:scale(0.94);}
+  #gasBtn{background:rgba(60,180,90,0.45);}
+  #gasBtn.active{background:rgba(80,230,120,0.75);}
+  #brakeBtn{width:76px;height:76px;background:rgba(200,60,60,0.45);font-size:12px;}
+  #brakeBtn.active{background:rgba(240,90,90,0.8);}
+
+  /* ============ КНОПКИ КАМЕРЫ ============ */
+  #camBtns{
+    position:fixed;top:50%;right:10px;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:6px;z-index:20;
+  }
+  .camBtn{
+    width:44px;height:44px;border-radius:10px;
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.35);
+    color:#fff;font-size:15px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(4px);
+    touch-action:none;
+  }
+  .camBtn.active{background:rgba(255,255,255,0.35);}
+
+  /* Прячем подсказки клавиатуры на мобильных */
+  @media (pointer:coarse){
+    #camBtns{top:auto;bottom:190px;right:10px;transform:none;}
+  }
 </style>
 </head>
 <body>
@@ -28,12 +104,27 @@
   <div><span class="lbl">Время:</span> <span id="lapTime">0.00</span> с</div>
   <div><span class="lbl">Лучший:</span> <span id="bestLap">—</span></div>
 </div>
-<div id="cam">
-  <div><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> — машина</div>
-  <div><kbd>I</kbd><kbd>K</kbd> — наклон камеры &nbsp; <kbd>J</kbd><kbd>L</kbd> — доворот вокруг машины</div>
-  <div><kbd>U</kbd><kbd>O</kbd> — ближе / дальше &nbsp; <kbd>P</kbd> — сброс</div>
-</div>
 <div id="msg">Загрузка…</div>
+
+<!-- ДЖОЙСТИК -->
+<div id="joyZone"><div id="joyBase"></div></div>
+
+<!-- ПЕДАЛИ -->
+<div id="pedals">
+  <div class="pedal" id="brakeBtn">ТОРМОЗ</div>
+  <div class="pedal" id="gasBtn">ГАЗ</div>
+</div>
+
+<!-- КАМЕРА -->
+<div id="camBtns">
+  <div class="camBtn" data-cam="I">▲</div>
+  <div class="camBtn" data-cam="K">▼</div>
+  <div class="camBtn" data-cam="J">◀</div>
+  <div class="camBtn" data-cam="L">▶</div>
+  <div class="camBtn" data-cam="U">+</div>
+  <div class="camBtn" data-cam="O">−</div>
+  <div class="camBtn" data-cam="P">↺</div>
+</div>
 
 <script type="importmap">
 {
@@ -114,7 +205,7 @@ for (let i = 0; i <= SAMPLES; i++) {
 }
 
 /* =========================================================
-   ДОРОГА
+   ДОРОГА (исправлено: DoubleSide + правильный порядок)
 ========================================================= */
 function buildRoadMesh() {
   const segs = 500;
@@ -125,13 +216,15 @@ function buildRoadMesh() {
     const tan = curve.getTangentAt(t).setY(0).normalize();
     const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0,1,0)).normalize();
     const half = ROAD_W / 2;
-    pos.push(p.x - right.x*half, 0.01, p.z - right.z*half);
-    pos.push(p.x + right.x*half, 0.01, p.z + right.z*half);
+    const lx = p.x - right.x*half, lz = p.z - right.z*half;
+    const rx = p.x + right.x*half, rz = p.z + right.z*half;
+    pos.push(lx, 0.03, lz);
+    pos.push(rx, 0.03, rz);
     nor.push(0,1,0, 0,1,0);
     uv.push(0, t*40, 1, t*40);
     if (i < segs) {
       const a = i*2, b = i*2+1, c = i*2+2, d = i*2+3;
-      idx.push(a, c, b,  b, c, d);
+      idx.push(a, b, c,  b, d, c);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -140,7 +233,9 @@ function buildRoadMesh() {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color:0x3a3a3f, roughness:0.95 }));
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+    color:0x3a3a3f, roughness:0.95, side:THREE.DoubleSide
+  }));
   mesh.receiveShadow = true;
   return mesh;
 }
@@ -248,7 +343,7 @@ function placeGrass() {
 placeGrass();
 
 /* =========================================================
-   МАШИНА
+   МАШИНА (синяя)
 ========================================================= */
 const car = new THREE.Group();
 scene.add(car);
@@ -310,12 +405,14 @@ let audioCtx = null, engineOsc = null, engineGain = null, engineFilter = null, a
 function startAudio() {
   if (audioStarted) return;
   audioStarted = true;
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  engineOsc = audioCtx.createOscillator(); engineOsc.type = 'sawtooth'; engineOsc.frequency.value = 60;
-  engineFilter = audioCtx.createBiquadFilter(); engineFilter.type = 'lowpass'; engineFilter.frequency.value = 400;
-  engineGain = audioCtx.createGain(); engineGain.gain.value = 0;
-  engineOsc.connect(engineFilter); engineFilter.connect(engineGain); engineGain.connect(audioCtx.destination);
-  engineOsc.start();
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    engineOsc = audioCtx.createOscillator(); engineOsc.type = 'sawtooth'; engineOsc.frequency.value = 60;
+    engineFilter = audioCtx.createBiquadFilter(); engineFilter.type = 'lowpass'; engineFilter.frequency.value = 400;
+    engineGain = audioCtx.createGain(); engineGain.gain.value = 0;
+    engineOsc.connect(engineFilter); engineFilter.connect(engineGain); engineGain.connect(audioCtx.destination);
+    engineOsc.start();
+  } catch(e) { console.warn('audio init failed', e); }
 }
 function updateAudio(speed) {
   if (!audioCtx) return;
@@ -326,7 +423,7 @@ function updateAudio(speed) {
 }
 
 /* =========================================================
-   КЛАВИАТУРА
+   ВВОД: КЛАВИАТУРА + СЕНСОР
 ========================================================= */
 const keys = {};
 addEventListener('keydown', e => {
@@ -335,6 +432,104 @@ addEventListener('keydown', e => {
   startAudio();
 });
 addEventListener('keyup', e => keys[e.code] = false);
+
+// Ввод с сенсора
+const input = {
+  steer: 0,       // -1..1 (из джойстика)
+  gas: false,
+  brake: false,
+  cam: { I:false, K:false, J:false, L:false, U:false, O:false, P:false }
+};
+
+/* ---- ДЖОЙСТИК ---- */
+const joyZone = document.getElementById('joyZone');
+const joyBase = document.getElementById('joyBase');
+let joyActive = false;
+let joyId = null;
+let joyCenter = { x:0, y:0 };
+const JOY_MAX = 60; // максимальное смещение ручки
+
+function getJoyCenter() {
+  const r = joyZone.getBoundingClientRect();
+  return { x: r.left + r.width/2, y: r.top + r.height/2 };
+}
+
+function updateJoy(clientX, clientY) {
+  const c = getJoyCenter();
+  let dx = clientX - c.x;
+  let dy = clientY - c.y;
+  const len = Math.hypot(dx, dy);
+  if (len > JOY_MAX) { dx = dx / len * JOY_MAX; dy = dy / len * JOY_MAX; }
+  // Нормализуем -1..1 по X
+  input.steer = dx / JOY_MAX;
+  // ручка визуально
+  joyBase.style.left = `calc(50% + ${dx}px)`;
+  joyBase.style.top  = `calc(50% + ${dy}px)`;
+}
+
+joyZone.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  startAudio();
+  if (joyActive) return;
+  joyActive = true;
+  joyId = e.pointerId;
+  joyZone.classList.add('active');
+  joyZone.setPointerCapture(e.pointerId);
+  updateJoy(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointermove', e => {
+  if (!joyActive || e.pointerId !== joyId) return;
+  updateJoy(e.clientX, e.clientY);
+});
+function endJoy(e) {
+  if (e.pointerId !== joyId) return;
+  joyActive = false; joyId = null;
+  input.steer = 0;
+  joyZone.classList.remove('active');
+  joyBase.style.left = '50%';
+  joyBase.style.top  = '50%';
+}
+joyZone.addEventListener('pointerup', endJoy);
+joyZone.addEventListener('pointercancel', endJoy);
+joyZone.addEventListener('lostpointercapture', endJoy);
+
+/* ---- ПЕДАЛИ ---- */
+function bindPedal(el, onDown, onUp) {
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    startAudio();
+    el.classList.add('active');
+    el.setPointerCapture(e.pointerId);
+    onDown();
+  });
+  const release = e => { el.classList.remove('active'); onUp(); };
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('lostpointercapture', release);
+}
+bindPedal(document.getElementById('gasBtn'),
+  () => input.gas = true,  () => input.gas = false);
+bindPedal(document.getElementById('brakeBtn'),
+  () => input.brake = true, () => input.brake = false);
+
+/* ---- КНОПКИ КАМЕРЫ ---- */
+document.querySelectorAll('.camBtn').forEach(btn => {
+  const key = btn.dataset.cam;
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    btn.classList.add('active');
+    input.cam[key] = true;
+    if (key === 'P') {
+      // одноразовое действие
+      resetCameraRig();
+      setTimeout(() => { btn.classList.remove('active'); input.cam[key] = false; }, 150);
+    }
+  });
+  const rel = () => { btn.classList.remove('active'); input.cam[key] = false; };
+  btn.addEventListener('pointerup', rel);
+  btn.addEventListener('pointercancel', rel);
+  btn.addEventListener('lostpointercapture', rel);
+});
 
 /* =========================================================
    СОСТОЯНИЕ
@@ -359,25 +554,17 @@ function showMessage(text, dur = 2200) {
   msgEl.textContent = text; msgEl.classList.add('show');
   setTimeout(() => msgEl.classList.remove('show'), dur);
 }
-showMessage('↑↓←→ — машина\nI/K наклон · J/L доворот · U/O зум · P сброс', 3800);
+showMessage('Джойстик слева — руль · Справа — ГАЗ / ТОРМОЗ', 3200);
 
 /* =========================================================
-   КАМЕРА — ПРИВЯЗАНА К МАШИНЕ
-   Параметры орбиты вокруг машины (в её локальной системе).
+   КАМЕРА (привязана к машине)
 ========================================================= */
 const camRig = {
-  yawOffset: 0,      // 0 = ровно сзади машины; + = камера уходит в сторону
-  pitch: 0.35,       // наклон вверх
-  dist: 12,          // расстояние
-  yawSpeed: 1.6,
-  pitchSpeed: 1.0,
-  zoomSpeed: 8.0,
+  yawOffset: 0, pitch: 0.35, dist: 12,
+  yawSpeed: 1.6, pitchSpeed: 1.0, zoomSpeed: 8.0,
 };
-
 function resetCameraRig() {
-  camRig.yawOffset = 0;
-  camRig.pitch = 0.35;
-  camRig.dist = 12;
+  camRig.yawOffset = 0; camRig.pitch = 0.35; camRig.dist = 12;
 }
 
 /* =========================================================
@@ -423,34 +610,41 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   time += dt;
 
-  /* ---- ВВОД МАШИНЫ ---- */
-  const up    = keys['ArrowUp']   || keys['KeyW'];
-  const down  = keys['ArrowDown'] || keys['KeyS'];
-  const left  = keys['ArrowLeft'] || keys['KeyA'];
-  const right = keys['ArrowRight']|| keys['KeyD'];
+  /* ---- ВВОД: ОБЪЕДИНЯЕМ КЛАВИАТУРУ И СЕНСОР ---- */
+  // Клавиатура
+  const kUp    = keys['ArrowUp']   || keys['KeyW'];
+  const kDown  = keys['ArrowDown'] || keys['KeyS'];
+  const kLeft  = keys['ArrowLeft'] || keys['KeyA'];
+  const kRight = keys['ArrowRight']|| keys['KeyD'];
 
-  /* ---- ВВОД КАМЕРЫ ---- */
-  if (keys['KeyI']) camRig.pitch += camRig.pitchSpeed * dt;
-  if (keys['KeyK']) camRig.pitch -= camRig.pitchSpeed * dt;
-  if (keys['KeyJ']) camRig.yawOffset -= camRig.yawSpeed * dt;
-  if (keys['KeyL']) camRig.yawOffset += camRig.yawSpeed * dt;
-  if (keys['KeyU']) camRig.dist -= camRig.zoomSpeed * dt;
-  if (keys['KeyO']) camRig.dist += camRig.zoomSpeed * dt;
-  if (keys['KeyP']) { keys['KeyP'] = false; resetCameraRig(); }
+  let keySteer = 0;
+  if (kLeft)  keySteer += 1;
+  if (kRight) keySteer -= 1;
 
+  // Итоговый руль: джойстик имеет приоритет, но клавиатура тоже работает
+  // input.steer: +1 = влево, -1 = вправо (как keySteer)
+  let steer = input.steer + keySteer;
+  steer = Math.max(-1, Math.min(1, steer));
+
+  const gas = input.gas || kUp;
+  const brake = input.brake || kDown;
+
+  /* ---- КАМЕРА (кнопки) ---- */
+  if (input.cam.I || keys['KeyI']) camRig.pitch += camRig.pitchSpeed * dt;
+  if (input.cam.K || keys['KeyK']) camRig.pitch -= camRig.pitchSpeed * dt;
+  if (input.cam.J || keys['KeyJ']) camRig.yawOffset -= camRig.yawSpeed * dt;
+  if (input.cam.L || keys['KeyL']) camRig.yawOffset += camRig.yawSpeed * dt;
+  if (input.cam.U || keys['KeyU']) camRig.dist -= camRig.zoomSpeed * dt;
+  if (input.cam.O || keys['KeyO']) camRig.dist += camRig.zoomSpeed * dt;
   camRig.pitch = Math.max(-0.3, Math.min(1.2, camRig.pitch));
   camRig.dist  = Math.max(5, Math.min(40, camRig.dist));
   camRig.yawOffset = Math.max(-Math.PI*0.75, Math.min(Math.PI*0.75, camRig.yawOffset));
 
   /* ---- МАШИНА ---- */
-  if (up) speed += ACCEL * dt;
-  else if (down) speed -= BRAKE * dt;
+  if (gas) speed += ACCEL * dt;
+  else if (brake) speed -= BRAKE * dt;
   else speed -= FRICTION * dt;
   speed = Math.max(0, Math.min(MAX_SPEED, speed));
-
-  let steer = 0;
-  if (left)  steer += 1;
-  if (right) steer -= 1;
 
   const turnFactor = 1 - Math.min(speed / MAX_SPEED, 1) * 0.55;
   lateralOffset += steer * STEER_RATE * dt * (4 + speed * 0.15) * turnFactor;
@@ -459,7 +653,8 @@ function animate() {
   const offRoadLimit = halfW + 3.5;
   if (lateralOffset >  offRoadLimit) lateralOffset =  offRoadLimit;
   if (lateralOffset < -offRoadLimit) lateralOffset = -offRoadLimit;
-  if (!left && !right) lateralOffset *= (1 - dt * 0.6);
+  // Автовозврат руля в центр при отпускании джойстика
+  if (Math.abs(steer) < 0.05) lateralOffset *= (1 - dt * 0.8);
 
   const move = speed * dt;
   const dT = move / TRACK_LEN;
@@ -524,43 +719,24 @@ function animate() {
 
   /* =========================================================
      КАМЕРА — ПРИВЯЗАНА К МАШИНЕ
-     Позиция камеры = машина + смещение в её локальных осях
-     (сзади + сверху + доворот yawOffset).
   ========================================================= */
-  // Курс машины: carYaw = atan2(tan.x, tan.z).
-  // Вперёд машины в мире: (sin(carYaw), 0, cos(carYaw)).
-  // Сзади: -вперёд.
   const forwardX = Math.sin(carYaw);
   const forwardZ = Math.cos(carYaw);
 
-  // Правая ось машины (перпендикуляр к forward, в плоскости XZ):
-  const rightX = forwardZ;
-  const rightZ = -forwardX;
-
-  // Итоговый азимут камеры вокруг машины: сзади (-forward) + поворот на yawOffset.
-  // Удобнее считать через угол: baseAngle = carYaw + PI (камера сзади);
-  // затем добавляем yawOffset и получаем направление ОТ машины к камере.
   const camAngle = carYaw + Math.PI + camRig.yawOffset;
-
-  // Горизонтальное направление от машины к камере:
   const dirX = Math.sin(camAngle);
   const dirZ = Math.cos(camAngle);
 
-  // Горизонтальное расстояние с учётом наклона (pitch):
   const horiz = camRig.dist * Math.cos(camRig.pitch);
   const vert  = camRig.dist * Math.sin(camRig.pitch);
 
-  // Желаемая позиция камеры
   desiredCam.set(
     carX + dirX * horiz,
-    car.position.y + 1.5 + vert,   // +1.5 — точка над машиной
+    car.position.y + 1.5 + vert,
     carZ + dirZ * horiz
   );
-
-  // Плавное сближение (привязано к машине, но без рывков)
   camera.position.lerp(desiredCam, 1 - Math.exp(-dt * 8));
 
-  // Тряска на скорости / столкновении
   if (speed > MAX_SPEED * 0.7 || camShake > 0) {
     const sh = Math.max(camShake, (speed - MAX_SPEED*0.7) / (MAX_SPEED*0.3) * 0.06);
     camera.position.x += (Math.random()-0.5) * sh;
@@ -568,7 +744,6 @@ function animate() {
     camShake *= (1 - dt * 4);
   }
 
-  // Смотрим всегда на машину (чуть вперёд по курсу)
   lookAt.set(
     carX + forwardX * 3.0,
     car.position.y + 1.5,
