@@ -18,6 +18,9 @@ html,body{height:100%;overflow:hidden;background:#0a0a0e;font-family:'Cinzel',Ge
 #gold{font-size:20px;font-weight:700;color:#f0cf70;display:inline-block;transform-origin:left center;letter-spacing:.5px;text-shadow:0 1px 2px #000}
 #gold small{font-size:10px;color:#9a8a60;font-weight:400;margin-left:4px;letter-spacing:1px;text-transform:uppercase}
 #info{font-size:11px;color:#9aa6b4;text-align:right;line-height:1.45;font-style:italic}
+#topRight{display:flex;align-items:center;gap:8px}
+#btnLeaderboardTop{width:32px;height:32px;border-radius:4px;border:1px solid #3a424c;background:linear-gradient(180deg,#242a32,#12151a);color:#f0cf70;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(210,225,240,.1),0 2px 4px rgba(0,0,0,.5);padding:0}
+#btnLeaderboardTop:active{transform:translateY(1px);background:linear-gradient(180deg,#1a1f26,#0e1116)}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a0a0e}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #bottombar{display:flex;gap:6px;padding:10px 8px 12px;background:linear-gradient(180deg,#14171c,#0a0c0f);border-top:2px solid #3a4048;box-shadow:0 -3px 12px rgba(0,0,0,.7),inset 0 1px 0 rgba(210,225,240,.08)}
@@ -119,7 +122,13 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 </head>
 <body>
 <div id="app">
-<div id="topbar"><div id="gold">0 <small>золота</small></div><div id="info">Волна 1<br>Тёмный лес</div></div>
+<div id="topbar">
+  <div id="gold">0 <small>золота</small></div>
+  <div id="topRight">
+    <div id="info">Волна 1<br>Тёмный лес</div>
+    <button id="btnLeaderboardTop" title="Таблица лидеров">🏆</button>
+  </div>
+</div>
 <div id="stage"><canvas id="c"></canvas></div>
 <div id="bottombar">
   <div class="navbtn" id="btnTalents">
@@ -184,7 +193,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
         <path d="M4 29 H28" stroke="#1a2028" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
     </div>
-    <div class="lbl">Топ</div>
+    <div class="lbl">Х-ки</div>
   </div>
 </div>
 </div>
@@ -1183,7 +1192,8 @@ document.getElementById('btnTalents').onclick=function(){openMenu('talents')};
 document.getElementById('btnEquip').onclick=function(){openMenu('equip')};
 document.getElementById('btnShop').onclick=function(){openMenu('shop')};
 document.getElementById('btnDaily').onclick=function(){openMenu('daily')};
-document.getElementById('btnStats').onclick=function(){openMenu('leaderboard')};
+document.getElementById('btnStats').onclick=function(){openMenu('stats')};
+document.getElementById('btnLeaderboardTop').onclick=function(){openMenu('leaderboard')};
 document.getElementById('menuClose').onclick=function(){menu.classList.remove('open')};
 menu.onclick=function(e){if(e.target===menu)menu.classList.remove('open')};
 
@@ -1360,13 +1370,22 @@ function renderMenu(){
           headers:{'apikey':SUPABASE_ANON_KEY,'Content-Type':'application/json'},
           body:JSON.stringify({initData:tgInitData,action:'leaderboard'})
         });
-        var data=await r.json();
-        if(!Array.isArray(data)||!data.length){menuContent.innerHTML='<div class="stat-row"><span>Пока нет игроков</span><span></span></div>';return;}
+        var resp=await r.json();
+        var top=(resp&&resp.top)||[];
+        var me=resp&&resp.me;
+        if(!top.length){menuContent.innerHTML='<div class="stat-row"><span>Пока нет игроков</span><span></span></div>';return;}
+        var medals=['🥇','🥈','🥉'];
         var html='';
-        data.forEach(function(row,i){
-          var medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.';
-          html+='<div class="stat-row"><span>'+medal+' ID '+row.telegram_id+'</span><span>Волна '+row.wave+' · Ур. '+row.level+'</span></div>';
+        top.forEach(function(row,i){
+          var nm=row.name||('Игрок '+row.telegram_id);
+          html+='<div class="stat-row"><span>'+medals[i]+' '+nm+'</span><span>Волна '+row.wave+' · Ур. '+row.level+'</span></div>';
         });
+        if(me){
+          var myNm=me.name||('Игрок '+me.telegram_id);
+          var isMine=top.some(function(t){return t.telegram_id===me.telegram_id;});
+          html+='<div class="section-title">Ваше место</div>';
+          html+='<div class="stat-row"><span>'+(me.rank||'—')+'. '+myNm+(isMine?' (вы в топ-3)':'')+'</span><span>Волна '+me.wave+' · Ур. '+me.level+'</span></div>';
+        }
         menuContent.innerHTML=html;
       }catch(e){menuContent.innerHTML='<div class="stat-row"><span>Ошибка загрузки</span><span></span></div>';}
     })();
