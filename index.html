@@ -623,6 +623,19 @@ var last=performance.now(),saveTimer=0;
 function loop(now){var dt=Math.min((now-last)/1000,0.1);last=now;update(dt);render();saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save();}requestAnimationFrame(loop);}
 resize();hero.x=80;load();updateUI();requestAnimationFrame(loop);
 })();
+function shopSection(title,kind,list,desc){
+  var html='<div class="section-title">'+title+'</div>';
+  var nextIdx=state[kind+'Lvl']+1,next=list[nextIdx];
+  if(next){var cost=costOf(kind);html+='<div class="item"><div class="item-icon">'+(next.icon||'')+'</div><div style="flex:1"><div class="t">'+next.name+'</div><div class="d">'+desc(next)+'</div></div><button id="mi-buy-'+kind+'" '+(state.gold<cost?'disabled':'')+'>'+cost+'</button></div>';}
+  else{html+='<div class="item"><div class="item-icon">🏅</div><div style="flex:1"><div class="t">Максимальный уровень</div><div class="d">Все предметы этого типа уже куплены</div></div></div>';}
+  return html;
+}
+function save(){try{var d=JSON.stringify(state);if(tg&&tg.CloudStorage)tg.CloudStorage.setItem(SAVE_KEY,d);localStorage.setItem(SAVE_KEY,d)}catch(e){}}
+function load(){try{var r=localStorage.getItem(SAVE_KEY);if(r)Object.assign(state,JSON.parse(r));}catch(e){}if(tg&&tg.CloudStorage){try{tg.CloudStorage.getItem(SAVE_KEY,function(err,val){if(!err&&val){try{Object.assign(state,JSON.parse(val));updateUI();}catch(e){}}});}catch(e){}}updateUI();}
+var last=performance.now(),saveTimer=0;
+function loop(now){var dt=Math.min((now-last)/1000,0.1);last=now;update(dt);render();saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save();}requestAnimationFrame(loop);}
+resize();hero.x=80;load();updateUI();requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
