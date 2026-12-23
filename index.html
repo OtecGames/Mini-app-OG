@@ -95,8 +95,8 @@ var ATK_SPEED=1.4;
 var BG_CHANGE_WAVES=5;
 var BG_VER=3;
 
-/* --- ПОЛОЖЕНИЕ НА ДОРОЖКЕ --- */
-var GROUND_Y_FRAC=0.615;   // центр дорожки
+/* --- ПОЛОЖЕНИЕ НА ДОРОЖКЕ (по синей линии) --- */
+var GROUND_Y_FRAC=0.545;
 var STOP_HERO=96;
 var STOP_MON=68;
 var ATK_RANGE=112;
@@ -358,25 +358,6 @@ function firstLoadedFrame(){
   return null;
 }
 
-/* === ВПИСЫВАНИЕ ПЕРСОНАЖЕЙ В ФОН === */
-function tintBBox(x0,y0,w,h,strength){
-  // мягкое затемнение/тинт по bbox, чтобы персонаж не выглядел наклейкой
-  if(w<=0||h<=0)return;
-  ctx.save();
-  // тёплый оттенок дорожки снизу
-  var g1=ctx.createLinearGradient(0,y0+h*0.55,0,y0+h);
-  g1.addColorStop(0,'rgba(180,150,100,0)');
-  g1.addColorStop(1,'rgba(60,45,25,'+(0.18*strength)+')');
-  ctx.fillStyle=g1;
-  ctx.fillRect(x0,y0,w,h);
-  // лёгкое холодное затемнение сверху (лес)
-  var g2=ctx.createLinearGradient(0,y0,0,y0+h*0.5);
-  g2.addColorStop(0,'rgba(10,16,20,'+(0.10*strength)+')');
-  g2.addColorStop(1,'rgba(10,16,20,0)');
-  ctx.fillStyle=g2;
-  ctx.fillRect(x0,y0,w,h*0.5);
-  ctx.restore();
-}
 function drawContactShadow(x,y,w,h,strength){
   if(w<=0)return;
   ctx.save();
@@ -408,17 +389,13 @@ function drawHeroAnim(st,x,y,alpha){
   var srcW=bb?bb.sw:img.width, srcH=bb?bb.sh:img.height;
   var w=srcW*s, h=srcH*s;
 
-  // контактная тень
-  drawContactShadow(x,y,w*1.1,h*0.5,1);
+  drawContactShadow(x,y,w*1.15,h*0.55,1);
 
-  // лёгкое световое пятно-подсветка за героем
-  ctx.save();
   var grd=ctx.createRadialGradient(x,y-h*0.35,4,x,y-h*0.35,w*1.1);
   grd.addColorStop(0,'rgba(255,225,170,0.10)');
   grd.addColorStop(1,'rgba(255,225,170,0)');
   ctx.fillStyle=grd;
   ctx.beginPath();ctx.ellipse(x,y-h*0.35,w*1.1,h*0.9,0,0,Math.PI*2);ctx.fill();
-  ctx.restore();
 
   ctx.save();
   ctx.globalAlpha=alpha===undefined?1:alpha;
@@ -426,19 +403,13 @@ function drawHeroAnim(st,x,y,alpha){
   ctx.drawImage(img,srcX,srcY,srcW,srcH,-w/2,-h,w,h);
   ctx.restore();
 
-  // тинт по bbox спрайта (не перекрывает фон, только по фигуре)
+  // лёгкое затемнение у ног (без видимой рамки)
   ctx.save();
-  ctx.globalCompositeOperation='source-atop';
-  // делаем градиент только внутри фигуры, для этого временно рисуем bbox
-  ctx.globalCompositeOperation='source-over';
-  ctx.restore();
-  // аккуратный тинт через path по bbox с прозрачностью
-  ctx.save();
-  var clipPath=new Path2D();
-  // используем прямоугольник bbox; визуально это «тень снизу»
-  // чтобы не закрывать фон, применяем только к области спрайта через маску-градиент
-  ctx.beginPath();ctx.rect(x-w/2,y-h,w,h);ctx.clip();
-  tintBBox(x-w/2,y-h,w,h,1);
+  var g2=ctx.createLinearGradient(0,y-h*0.18,0,y+2);
+  g2.addColorStop(0,'rgba(0,0,0,0)');
+  g2.addColorStop(1,'rgba(0,0,0,0.20)');
+  ctx.fillStyle=g2;
+  ctx.beginPath();ctx.ellipse(x,y,w*0.42,h*0.18,0,0,Math.PI*2);ctx.fill();
   ctx.restore();
 
   return true;
@@ -599,12 +570,13 @@ function drawBg(){
     vig.addColorStop(1,'rgba(0,0,0,0.35)');
     ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
 
+    // без видимой полосы земли — только лёгкое затемнение по уровню
     var gy=H*GROUND_Y_FRAC;
-    var sh=ctx.createLinearGradient(0,gy-10,0,gy+40);
+    var sh=ctx.createLinearGradient(0,gy-6,0,gy+26);
     sh.addColorStop(0,'rgba(0,0,0,0)');
-    sh.addColorStop(0.5,'rgba(0,0,0,0.18)');
+    sh.addColorStop(0.5,'rgba(0,0,0,0.12)');
     sh.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=sh;ctx.fillRect(0,gy-10,W,50);
+    ctx.fillStyle=sh;ctx.fillRect(0,gy-6,W,32);
     return;
   }
   // fallback
@@ -800,10 +772,6 @@ function drawCreature(m){
     ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(-sz*0.4,headY,sz*0.95,-0.6,0.6);ctx.stroke();
   }
-  // тинт по bbox крипа
-  var bx=-sz*1.1, by=-sz*3.2, bw=sz*2.6, bh=sz*3.3;
-  ctx.beginPath();ctx.rect(bx,by,bw,bh);ctx.clip();
-  tintBBox(bx,by,bw,bh,1);
   ctx.restore();
 }
 function drawMonster(m){
