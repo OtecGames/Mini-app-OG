@@ -89,7 +89,8 @@ var BBOX_KEY='otecgames_bbox_v1';
 var HURT_COOLDOWN=0.45;
 var HIT_FLASH_DUR=0.09;
 var HERO_BASE_SPEED=120;
-var ATK_SPEED=1.4;            // фикс. скорость атаки (параметр «скорость» убран)
+var ATK_SPEED=1.4;
+var BG_CHANGE_WAVES=5;      // смена фона каждые 5 волн
 
 var STOP_HERO=96;
 var STOP_MON=68;
@@ -98,6 +99,14 @@ var ATK_RANGE_BOSS=140;
 var BATTLE_ANCHOR=0.58;
 var SPAWN_X=0.78;
 var CREEP_SIZE_MULT=1.35;
+
+/* --- ФОНЫ ПО ЛОКАЦИЯМ --- */
+var BG_SRCS=[
+  'sprites/cloudai_1798022913592.png',  // 1-5 волны
+  'sprites/image.jpeg'                  // 6-10 волны (пока так)
+];
+var BG_IMGS=BG_SRCS.map(function(src){var im=new Image();im.src=src;return im;});
+function currentBgIdx(){return Math.floor((state.wave-1)/BG_CHANGE_WAVES)%BG_SRCS.length;}
 
 var WEAPONS=[
  {icon:'🗡️',name:'Деревянный меч',dmg:0,parry:0.02,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
@@ -495,7 +504,29 @@ function update(dt){
 }
 
 function drawBg(){
-  var l=loc(),li=locIdx(),g=ctx.createLinearGradient(0,0,0,H);
+  var l=loc(),li=locIdx();
+  var bgIdx=currentBgIdx();
+  var bgImg=BG_IMGS[bgIdx];
+  if(bgImg && bgImg.complete && bgImg.naturalWidth>0){
+    var iw=bgImg.naturalWidth, ih=bgImg.naturalHeight;
+    var scale=Math.max(W/iw, H/ih);
+    var dw=iw*scale, dh=ih*scale;
+    var dx=(W-dw)/2, dy=(H-dh)/2;
+    ctx.drawImage(bgImg,dx,dy,dw,dh);
+    // затемнение, чтобы персонажи читались
+    ctx.fillStyle='rgba(8,10,14,0.30)';
+    ctx.fillRect(0,0,W,H);
+    // земля
+    var hor=H*0.72;
+    ctx.fillStyle='rgba(0,0,0,0.28)';
+    ctx.fillRect(0,hor+30,W,H-(hor+30));
+    ctx.strokeStyle=l.accent;ctx.globalAlpha=0.25;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(0,hor+30);ctx.lineTo(W,hor+30);ctx.stroke();
+    ctx.globalAlpha=1;
+    return;
+  }
+  // fallback: процедурный фон
+  var g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,l.skyTop);g.addColorStop(0.65,l.skyBot);g.addColorStop(1,l.ground);
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   ctx.fillStyle='rgba(255,230,170,.12)';ctx.beginPath();ctx.arc(W*0.82,H*0.16,30,0,Math.PI*2);ctx.fill();
@@ -575,7 +606,6 @@ function drawHPBar(){
   ctx.restore();
 }
 
-/* === КРУГОВОЙ ТАЙМЕР БАФФА ×2 === */
 function drawBoostTimer(){
   var now=Date.now();
   if(now>=state.boostUntil)return;
@@ -583,21 +613,17 @@ function drawBoostTimer(){
   var frac=Math.max(0,Math.min(1,left/BOOST_DURATION));
   var r=22, cx=W-r-18, cy=18+r;
   ctx.save();
-  // фон
   ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
   ctx.fillStyle='rgba(20,20,26,.85)';ctx.fill();
   ctx.strokeStyle='rgba(232,192,96,.25)';ctx.lineWidth=3;ctx.stroke();
-  // прогресс-дуга (убывает по часовой)
   var start=-Math.PI/2;
   var end=start+Math.PI*2*frac;
   ctx.beginPath();ctx.arc(cx,cy,r-2,start,end);
   ctx.strokeStyle='#ffd35c';ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();
-  // иконка
   ctx.fillStyle='#ffe08a';
   ctx.font='bold 16px Georgia,serif';
   ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText('⚡',cx,cy-2);
-  // секунды
   ctx.fillStyle='#e8e0c8';
   ctx.font='bold 9px Georgia,serif';
   ctx.fillText(Math.ceil(left)+'с',cx,cy+13);
