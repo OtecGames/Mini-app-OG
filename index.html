@@ -2,6 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>OtecGames — Странник</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -90,7 +92,8 @@ var HURT_COOLDOWN=0.45;
 var HIT_FLASH_DUR=0.09;
 var HERO_BASE_SPEED=120;
 var ATK_SPEED=1.4;
-var BG_CHANGE_WAVES=5;      // смена фона каждые 5 волн
+var BG_CHANGE_WAVES=5;
+var BG_VER=3; // версия фона, чтобы сбросить кэш (добавляется к URL)
 
 var STOP_HERO=96;
 var STOP_MON=68;
@@ -100,13 +103,33 @@ var BATTLE_ANCHOR=0.58;
 var SPAWN_X=0.78;
 var CREEP_SIZE_MULT=1.35;
 
-/* --- ФОНЫ ПО ЛОКАЦИЯМ --- */
+/* --- ФОНЫ ПО ЛОКАЦИЯМ с onload/onerror --- */
 var BG_SRCS=[
-  'sprites/cloudai_1798022913592.png',  // 1-5 волны
-  'sprites/image.jpeg'                  // 6-10 волны (пока так)
+  'sprites/cloudai_1798022913592.png?v='+BG_VER,
+  'sprites/image.jpeg?v='+BG_VER
 ];
-var BG_IMGS=BG_SRCS.map(function(src){var im=new Image();im.src=src;return im;});
+var BG_IMGS=[];
+var BG_READY=[];
+BG_SRCS.forEach(function(src,i){
+  var im=new Image();
+  BG_IMGS[i]=im; BG_READY[i]=false;
+  im.onload=function(){
+    BG_READY[i]=(im.naturalWidth>0);
+    console.log('[BG OK]',src,im.naturalWidth+'x'+im.naturalHeight);
+  };
+  im.onerror=function(){
+    BG_READY[i]=false;
+    console.log('[BG FAIL]',src);
+  };
+  im.src=src;
+});
 function currentBgIdx(){return Math.floor((state.wave-1)/BG_CHANGE_WAVES)%BG_SRCS.length;}
+function pickReadyBg(){
+  var idx=currentBgIdx();
+  if(BG_READY[idx])return BG_IMGS[idx];
+  for(var i=0;i<BG_IMGS.length;i++){if(BG_READY[i])return BG_IMGS[i];}
+  return null;
+}
 
 var WEAPONS=[
  {icon:'🗡️',name:'Деревянный меч',dmg:0,parry:0.02,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
@@ -505,18 +528,15 @@ function update(dt){
 
 function drawBg(){
   var l=loc(),li=locIdx();
-  var bgIdx=currentBgIdx();
-  var bgImg=BG_IMGS[bgIdx];
-  if(bgImg && bgImg.complete && bgImg.naturalWidth>0){
+  var bgImg=pickReadyBg();
+  if(bgImg){
     var iw=bgImg.naturalWidth, ih=bgImg.naturalHeight;
     var scale=Math.max(W/iw, H/ih);
     var dw=iw*scale, dh=ih*scale;
     var dx=(W-dw)/2, dy=(H-dh)/2;
     ctx.drawImage(bgImg,dx,dy,dw,dh);
-    // затемнение, чтобы персонажи читались
     ctx.fillStyle='rgba(8,10,14,0.30)';
     ctx.fillRect(0,0,W,H);
-    // земля
     var hor=H*0.72;
     ctx.fillStyle='rgba(0,0,0,0.28)';
     ctx.fillRect(0,hor+30,W,H-(hor+30));
