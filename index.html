@@ -90,13 +90,15 @@ var HURT_COOLDOWN=0.45;
 var HIT_FLASH_DUR=0.09;
 var HERO_BASE_SPEED=120;
 
-/* --- БОЙ В ЦЕНТРЕ ЭКРАНА --- */
 var STOP_HERO=96;
 var STOP_MON=68;
 var ATK_RANGE=112;
 var ATK_RANGE_BOSS=140;
-var BATTLE_ANCHOR=0.58;   // герой не идёт дальше этой доли ширины
-var SPAWN_X=0.78;         // крипы появляются у этой доли ширины
+var BATTLE_ANCHOR=0.58;
+var SPAWN_X=0.78;
+
+/* размер крипов: было 16-19, стало крупнее */
+var CREEP_SIZE_MULT=1.35;
 
 var WEAPONS=[
  {icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
@@ -207,19 +209,28 @@ function monStats(){
 }
 function spawnGroup(){
   if(isBossWave()){spawnMonster(true,monStats(),0,1);groupSpawned=true;return}
-  var ms=monStats();for(var i=0;i<GROUP_SIZE;i++)spawnMonster(false,ms,i,GROUP_SIZE);groupSpawned=true;
+  var ms=monStats();
+  /* группа: общая точка спавна, небольшой разброс вокруг неё */
+  var cx=W*SPAWN_X+Math.random()*20;
+  var cy=hero.y+(Math.random()*20-10);
+  for(var i=0;i<GROUP_SIZE;i++){
+    var ang=(i/GROUP_SIZE)*Math.PI*2;
+    var rad=22+Math.random()*16;
+    spawnMonster(false,ms,i,GROUP_SIZE,cx+Math.cos(ang)*rad,cy+Math.sin(ang)*rad*0.55);
+  }
+  groupSpawned=true;
 }
-function spawnMonster(isBossMon,ms,index,total){
+function spawnMonster(isBossMon,ms,index,total,fixedX,fixedY){
   var l=loc();
-  // появляются внутри экрана, у правой доли, затем подходят к герою
-  var baseX=W*SPAWN_X+(index||0)*46+Math.random()*14;
-  var baseY=hero.y+((index||0)-((total||1)-1)/2)*28+(Math.random()*8-4);
+  var baseX=(fixedX!==undefined)?fixedX:(W*SPAWN_X+(index||0)*46+Math.random()*14);
+  var baseY=(fixedY!==undefined)?fixedY:(hero.y+((index||0)-((total||1)-1)/2)*28+(Math.random()*8-4));
   var hp=isBossMon?ms.hp*8:ms.hp;
   var kind=l.kind;
   if(kind==='golem' && Math.random()<0.45) kind='zombie';
+  var baseSize=isBossMon?l.m.size*2.2:l.m.size;
   monsters.push({x:baseX,y:baseY,hp:hp,maxHp:hp,speed:isBossMon?20:40+state.wave*0.6,
     dmg:isBossMon?ms.dmg*2:ms.dmg,hitFlash:0,atkTimer:0,dead:false,
-    size:isBossMon?l.m.size*2.2:l.m.size,isBoss:!!isBossMon,kind:kind,
+    size:baseSize*CREEP_SIZE_MULT,isBoss:!!isBossMon,kind:kind,
     walk:Math.random()*6.28,atkAnim:0,dying:0});
 }
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath()}
@@ -458,6 +469,7 @@ function update(dt){
       target.hp-=dmg;target.hitFlash=0.12;hero.atkTimer=1/h.speed;
       hero.anim='attack';hero.animT=0;hero.animLocked=true;
       hero.swingTimer=0.18;
+      /* герой всегда смотрит в сторону крипов, не разворачивается на атаке */
       hero.flip=false;
       texts.push({x:target.x,y:target.y-30,text:'-'+dmg,life:0.6,color:'#ff6b6b'});
       spawnParticles(target.x,target.y-20,'#ffcc66',5);
@@ -651,7 +663,7 @@ function drawCreature(m){
 }
 function drawMonster(m){
   drawCreature(m);
-  if(!m.dead){var w=m.isBoss?50:30,ra=Math.max(0,m.hp/m.maxHp);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(m.x-w/2,m.y-56,w,m.isBoss?6:4);ctx.fillStyle=m.isBoss?'#d02030':'#b03838';ctx.fillRect(m.x-w/2,m.y-56,w*ra,m.isBoss?6:4);}
+  if(!m.dead){var w=m.isBoss?60:40,ra=Math.max(0,m.hp/m.maxHp);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(m.x-w/2,m.y-m.size*3.1,w,m.isBoss?6:4);ctx.fillStyle=m.isBoss?'#d02030':'#b03838';ctx.fillRect(m.x-w/2,m.y-m.size*3.1,w*ra,m.isBoss?6:4);}
 }
 function render(){
   if(W<2||H<2)return;
