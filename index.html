@@ -81,14 +81,15 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 var tg=(window.Telegram&&window.Telegram.WebApp)?window.Telegram.WebApp:null;
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 
-var BASE_DMG=5,BASE_HP=100,HP_STEP=25,AGI_STEP=0.012,AGI_MAX=0.35;
+var BASE_DMG=5,BASE_HP=100,HP_STEP=25,PARRY_STEP=0.012,PARRY_MAX=0.35;
 var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=30;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
-var SAVE_KEY='otecgames_strannik_v30';
+var SAVE_KEY='otecgames_strannik_v31';
 var BBOX_KEY='otecgames_bbox_v1';
 var HURT_COOLDOWN=0.45;
 var HIT_FLASH_DUR=0.09;
 var HERO_BASE_SPEED=120;
+var ATK_SPEED=1.4;            // фикс. скорость атаки (параметр «скорость» убран)
 
 var STOP_HERO=96;
 var STOP_MON=68;
@@ -99,18 +100,18 @@ var SPAWN_X=0.78;
 var CREEP_SIZE_MULT=1.35;
 
 var WEAPONS=[
- {icon:'🗡️',name:'Деревянный меч',dmg:0,speed:1.2,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
- {icon:'⚔️',name:'Железный меч',dmg:3,speed:1.4,color:'#4a4a5a',blade:'#dfe4f0',len:30,tile:'tile_0104.png'},
- {icon:'🔪',name:'Стальной клинок',dmg:7,speed:1.6,color:'#3a4a6a',blade:'#a0c0ff',len:34,tile:'tile_0105.png'},
- {icon:'✦',name:'Рунический клинок',dmg:12,speed:1.9,color:'#5a2a6a',blade:'#ff80ff',len:38,tile:'tile_0106.png'},
- {icon:'🔥',name:'Пламенный меч',dmg:20,speed:2.2,color:'#7a2a1a',blade:'#ffcc66',len:42,tile:'tile_0107.png'}
+ {icon:'🗡️',name:'Деревянный меч',dmg:0,parry:0.02,color:'#7a5a2a',blade:'#cfd4e0',len:26,tile:'tile_0103.png'},
+ {icon:'⚔️',name:'Железный меч',dmg:3,parry:0.04,color:'#4a4a5a',blade:'#dfe4f0',len:30,tile:'tile_0104.png'},
+ {icon:'🔪',name:'Стальной клинок',dmg:7,parry:0.06,color:'#3a4a6a',blade:'#a0c0ff',len:34,tile:'tile_0105.png'},
+ {icon:'✦',name:'Рунический клинок',dmg:12,parry:0.09,color:'#5a2a6a',blade:'#ff80ff',len:38,tile:'tile_0106.png'},
+ {icon:'🔥',name:'Пламенный меч',dmg:20,parry:0.13,color:'#7a2a1a',blade:'#ffcc66',len:42,tile:'tile_0107.png'}
 ];
 var HELMETS=[
- {icon:'🚫',name:'Нет шлема',dodge:0,color:'#232a4a',trim:'#3a4a6a',plume:null},
- {icon:'🧢',name:'Кожаный шлем',dodge:0.02,color:'#4a3a2a',trim:'#6a5a3a',plume:'#8a3a2a'},
- {icon:'⛑️',name:'Железный шлем',dodge:0.04,color:'#3a4a5a',trim:'#5a6a7a',plume:'#8a4a3a'},
- {icon:'🪖',name:'Стальной шлем',dodge:0.06,color:'#2a3a4a',trim:'#4a6a8a',plume:'#c04a3a'},
- {icon:'👑',name:'Шлем героя',dodge:0.09,color:'#1a1a2e',trim:'#e8c060',plume:'#e8c060'}
+ {icon:'🚫',name:'Нет шлема',hp:0,color:'#232a4a',trim:'#3a4a6a',plume:null},
+ {icon:'🧢',name:'Кожаный шлем',hp:10,color:'#4a3a2a',trim:'#6a5a3a',plume:'#8a3a2a'},
+ {icon:'⛑️',name:'Железный шлем',hp:20,color:'#3a4a5a',trim:'#5a6a7a',plume:'#8a4a3a'},
+ {icon:'🪖',name:'Стальной шлем',hp:35,color:'#2a3a4a',trim:'#4a6a8a',plume:'#c04a3a'},
+ {icon:'👑',name:'Шлем героя',hp:60,color:'#1a1a2e',trim:'#e8c060',plume:'#e8c060'}
 ];
 var CHESTS=[
  {icon:'👕',name:'Лёгкая куртка',hp:0,color:'#2e3a5e',trim:'#3e4a6e'},
@@ -120,12 +121,12 @@ var CHESTS=[
  {icon:'🏆',name:'Доспехи героя',hp:200,color:'#1a1a2e',trim:'#e8c060'}
 ];
 var SHIELDS=[
- {icon:'🚫',name:'Без щита',block:0,dodge:0,hp:0,color:'#2a2a32',trim:'#4a4a5a',size:0},
- {icon:'🛡️',name:'Деревянный щит',block:0.04,dodge:0,hp:0,color:'#7a5a3a',trim:'#4a3420',size:12},
- {icon:'🛡️',name:'Кожаный щит',block:0.07,dodge:0.01,hp:10,color:'#5a3a2a',trim:'#3a2418',size:13},
- {icon:'🛡️',name:'Железный щит',block:0.11,dodge:0.01,hp:25,color:'#4a5a6a',trim:'#2a3a4a',size:14},
- {icon:'🛡️',name:'Стальной щит',block:0.15,dodge:0.02,hp:50,color:'#6a7a8a',trim:'#3a4a5a',size:15},
- {icon:'🏆',name:'Щит героя',block:0.20,dodge:0.03,hp:100,color:'#1a1a2e',trim:'#e8c060',size:16}
+ {icon:'🚫',name:'Без щита',parry:0,hp:0,color:'#2a2a32',trim:'#4a4a5a',size:0},
+ {icon:'🛡️',name:'Деревянный щит',parry:0.03,hp:0,color:'#7a5a3a',trim:'#4a3420',size:12},
+ {icon:'🛡️',name:'Кожаный щит',parry:0.06,hp:10,color:'#5a3a2a',trim:'#3a2418',size:13},
+ {icon:'🛡️',name:'Железный щит',parry:0.10,hp:25,color:'#4a5a6a',trim:'#2a3a4a',size:14},
+ {icon:'🛡️',name:'Стальной щит',parry:0.14,hp:50,color:'#6a7a8a',trim:'#3a4a5a',size:15},
+ {icon:'🏆',name:'Щит героя',parry:0.19,hp:100,color:'#1a1a2e',trim:'#e8c060',size:16}
 ];
 var LEGS=[
  {icon:'🚫',name:'Нет поножей',hp:0,color:'#20263e',trim:'#2e3a5e'},
@@ -142,7 +143,7 @@ var BOOTS=[
  {icon:'🏆',name:'Ботинки героя',spd:1.16,color:'#14141e',trim:'#c8a040'}
 ];
 
-var state={gold:0,dmgLvl:1,hpLvl:1,agiLvl:1,wave:1,kills:0,
+var state={gold:0,dmgLvl:1,hpLvl:1,parryLvl:1,wave:1,kills:0,
   heroHp:BASE_HP,maxHp:BASE_HP,lastDaily:'',streak:0,potions:0,boostUntil:0,
   weaponLvl:0,helmetLvl:0,chestLvl:0,shieldLvl:0,legsLvl:0,bootsLvl:0};
 
@@ -172,7 +173,7 @@ function resize(){
 }
 window.addEventListener('resize',resize);setTimeout(resize,100);setTimeout(resize,400);
 
-var hero={x:80,y:0,atkTimer:0,swing:0,swingTimer:0,hitFlash:0,dodgeFlash:0,
+var hero={x:80,y:0,atkTimer:0,swing:0,swingTimer:0,hitFlash:0,parryFlash:0,
   hurtCooldown:0,walk:0,moving:false,
   anim:'idle',animT:0,animLocked:false,dying:false,deathTimer:0};
 var monsters=[],goldP=[],texts=[],groupSpawned=false,particles=[];
@@ -191,11 +192,12 @@ function heroStats(){
   if(!isFinite(dmg))dmg=BASE_DMG;
   return {
     dmg: dmg,
-    speed: w.speed,
+    atkSpeed: ATK_SPEED,
     moveSpd: HERO_BASE_SPEED * bt.spd,
-    maxHp: Math.floor(BASE_HP + (state.hpLvl-1)*HP_STEP) + ch.hp + lg.hp + sh.hp,
-    dodge: Math.min(AGI_MAX, (state.agiLvl-1)*AGI_STEP + hl.dodge + sh.dodge),
-    block: sh.block
+    maxHp: Math.floor(BASE_HP + (state.hpLvl-1)*HP_STEP) + ch.hp + lg.hp + sh.hp + hl.hp,
+    parry: Math.min(PARRY_MAX, (state.parryLvl-1)*PARRY_STEP + w.parry + sh.parry),
+    parryFromWeapon: w.parry,
+    parryFromShield: sh.parry
   };
 }
 function monStats(){
@@ -361,7 +363,7 @@ function update(dt){
   hero.y=H*0.76;
   if(hero.x<80)hero.x=80;
   if(hero.hitFlash>0)hero.hitFlash-=dt;
-  if(hero.dodgeFlash>0)hero.dodgeFlash-=dt;
+  if(hero.parryFlash>0)hero.parryFlash-=dt;
   if(hero.hurtCooldown>0)hero.hurtCooldown-=dt;
   if(hero.swingTimer>0){hero.swingTimer-=dt;hero.swing=Math.sin((1-hero.swingTimer/0.18)*Math.PI);}else hero.swing=0;
   hero.moving=false;
@@ -429,9 +431,12 @@ function update(dt){
       if(m.atkTimer<=0){
         m.atkTimer=1.0;m.atkAnim=0.35;
         var rnd=Math.random();
-        if(rnd<h.dodge){texts.push({x:hero.x,y:hero.y-60,text:'Уклонение',life:0.6,color:'#88ddff'});hero.dodgeFlash=0.18;}
-        else if(rnd<h.dodge+h.block){texts.push({x:hero.x,y:hero.y-60,text:'Блок',life:0.6,color:'#ffd35c'});hero.hitFlash=HIT_FLASH_DUR;spawnParticles(hero.x+20,hero.y-30,'#ffd35c',6);}
-        else{
+        if(rnd<h.parry){
+          texts.push({x:hero.x,y:hero.y-60,text:'Парирование',life:0.6,color:'#ffd35c'});
+          hero.parryFlash=0.2;
+          hero.hitFlash=HIT_FLASH_DUR;
+          spawnParticles(hero.x+24,hero.y-30,'#ffd35c',8);
+        }else{
           state.heroHp-=m.dmg;hero.hitFlash=HIT_FLASH_DUR;
           texts.push({x:hero.x,y:hero.y-60,text:'-'+m.dmg,life:0.6,color:'#ff5555'});
           spawnParticles(hero.x,hero.y-30,'#ff5555',8);
@@ -460,11 +465,12 @@ function update(dt){
     var atkRange=ATK_RANGE;
     for(var i=0;i<monsters.length;i++){var m=monsters[i];if(!m.dead&&m.x-hero.x<(m.isBoss?ATK_RANGE_BOSS:atkRange)&&m.x-hero.x>-20){target=m;break}}
     if(target){
-      var dmg=h.dmg;if(Date.now()<state.boostUntil)dmg*=2;
-      target.hp-=dmg;target.hitFlash=0.12;hero.atkTimer=1/h.speed;
+      var boosted=Date.now()<state.boostUntil;
+      var dmg=Math.round(h.dmg*(boosted?2:1));
+      target.hp-=dmg;target.hitFlash=0.12;hero.atkTimer=1/h.atkSpeed;
       hero.anim='attack';hero.animT=0;hero.animLocked=true;
       hero.swingTimer=0.18;
-      texts.push({x:target.x,y:target.y-30,text:'-'+dmg,life:0.6,color:'#ff6b6b'});
+      texts.push({x:target.x,y:target.y-30,text:'-'+dmg+(boosted?' ⚡':''),life:0.6,color:boosted?'#ffd35c':'#ff6b6b'});
       spawnParticles(target.x,target.y-20,'#ffcc66',5);
       if(target.hp<=0){
         target.dead=true;target.dying=0;state.kills++;
@@ -535,7 +541,7 @@ function paintHero(c,cx,cy,s,sw){
 }
 
 function drawHero(){
-  var alpha=hero.dodgeFlash>0?0.6:1;
+  var alpha=hero.parryFlash>0?0.85:1;
   var ok=drawHeroAnim(hero.anim,hero.x,hero.y,alpha);
   if(!ok){
     ctx.save();
@@ -566,6 +572,35 @@ function drawHPBar(){
   ctx.font='bold 12px Georgia,serif';
   ctx.textAlign='left'; ctx.textBaseline='middle';
   ctx.fillText(Math.ceil(state.heroHp)+' / '+state.maxHp, bx+bw+10, by+bh/2);
+  ctx.restore();
+}
+
+/* === КРУГОВОЙ ТАЙМЕР БАФФА ×2 === */
+function drawBoostTimer(){
+  var now=Date.now();
+  if(now>=state.boostUntil)return;
+  var left=(state.boostUntil-now)/1000;
+  var frac=Math.max(0,Math.min(1,left/BOOST_DURATION));
+  var r=22, cx=W-r-18, cy=18+r;
+  ctx.save();
+  // фон
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle='rgba(20,20,26,.85)';ctx.fill();
+  ctx.strokeStyle='rgba(232,192,96,.25)';ctx.lineWidth=3;ctx.stroke();
+  // прогресс-дуга (убывает по часовой)
+  var start=-Math.PI/2;
+  var end=start+Math.PI*2*frac;
+  ctx.beginPath();ctx.arc(cx,cy,r-2,start,end);
+  ctx.strokeStyle='#ffd35c';ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();
+  // иконка
+  ctx.fillStyle='#ffe08a';
+  ctx.font='bold 16px Georgia,serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('⚡',cx,cy-2);
+  // секунды
+  ctx.fillStyle='#e8e0c8';
+  ctx.font='bold 9px Georgia,serif';
+  ctx.fillText(Math.ceil(left)+'с',cx,cy+13);
   ctx.restore();
 }
 
@@ -668,12 +703,13 @@ function render(){
   for(var i=0;i<texts.length;i++){var f=texts[i];ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y)}
   ctx.shadowBlur=0;ctx.globalAlpha=1;
   drawHPBar();
+  drawBoostTimer();
 }
 
 var goldEl=document.getElementById('gold'),infoEl=document.getElementById('info');
 function dmgCost(){return Math.floor(10*Math.pow(1.45,state.dmgLvl-1))}
 function hpCost(){return Math.floor(20*Math.pow(1.6,state.hpLvl-1))}
-function agiCost(){return Math.floor(30*Math.pow(1.8,state.agiLvl-1))}
+function parryCost(){return Math.floor(30*Math.pow(1.8,state.parryLvl-1))}
 function costOf(kind){return Math.floor((kind==='weapon'?60:kind==='helmet'?50:kind==='chest'?80:kind==='shield'?70:kind==='legs'?70:60)*Math.pow(2.2,state[kind+'Lvl']))}
 function fmt(n){if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.floor(n).toString()}
 var goldShown=0;
@@ -703,21 +739,21 @@ function buildEquipTab(){
     '<div class="eq-slot" id="slotBoots"><div class="slot-name">Ботинки</div><div class="slot-item"></div><div class="slot-bonus"></div></div>'+
     '</div><div id="equipInfo" class="item"><div><div class="t">Нажми на слот</div><div class="d">Здесь появится описание предмета</div></div></div>';
   var w=weapon(),hl=helmet(),ch=chest(),sh=shield(),lg=legs(),bt=boots();
-  setSlot('slotWeapon',w.name,'Урон +'+w.dmg+' · '+w.speed.toFixed(1)+' уд/с',false);
-  setSlot('slotHelmet',hl.name,hl.dodge>0?('Уклонение +'+(hl.dodge*100).toFixed(0)+'%'):'—',state.helmetLvl===0);
+  setSlot('slotWeapon',w.name,'Урон +'+w.dmg+' · парир. '+(w.parry*100).toFixed(0)+'%',false);
+  setSlot('slotHelmet',hl.name,hl.hp>0?('HP +'+hl.hp):'—',false);
   setSlot('slotChest',ch.name,ch.hp>0?('HP +'+ch.hp):'—',state.chestLvl===0);
-  setSlot('slotShield',sh.name,sh.block>0?('Блок '+(sh.block*100).toFixed(0)+'%'):'—',state.shieldLvl===0);
+  setSlot('slotShield',sh.name,sh.parry>0?('Парир. '+(sh.parry*100).toFixed(0)+'%'):'—',state.shieldLvl===0);
   setSlot('slotLegs',lg.name,lg.hp>0?('HP +'+lg.hp):'—',state.legsLvl===0);
-  setSlot('slotBoots',bt.name,'Скорость ×'+bt.spd.toFixed(2),state.bootsLvl===0);
+  setSlot('slotBoots',bt.name,'Бег ×'+bt.spd.toFixed(2),state.bootsLvl===0);
   var slots=menuContent.querySelectorAll('.eq-slot');
   slots.forEach(function(el){el.onclick=function(){
     var key=el.id.replace('slot','');
-    var map={Weapon:['Оружие',weapon(),'Урон +'+weapon().dmg+' · скорость '+weapon().speed.toFixed(1)+' уд/с'],
-             Helmet:['Шлем',helmet(),helmet().dodge>0?('Уклонение +'+(helmet().dodge*100).toFixed(0)+'%'):'Без бонуса'],
+    var map={Weapon:['Оружие',weapon(),'Урон +'+weapon().dmg+' · парирование '+(weapon().parry*100).toFixed(0)+'%'],
+             Helmet:['Шлем',helmet(),helmet().hp>0?('HP +'+helmet().hp):'Без бонуса'],
              Chest:['Нагрудник',chest(),chest().hp>0?('HP +'+chest().hp):'Без бонуса'],
-             Shield:['Щит',shield(),'Блок '+(shield().block*100).toFixed(0)+'% · уклонение +'+(shield().dodge*100).toFixed(0)+'% · HP +'+shield().hp],
+             Shield:['Щит',shield(),'Парирование '+(shield().parry*100).toFixed(0)+'%'+(shield().hp>0?' · HP +'+shield().hp:'')],
              Legs:['Поножи',legs(),legs().hp>0?('HP +'+legs().hp):'Без бонуса'],
-             Boots:['Ботинки',boots(),'Скорость ×'+boots().spd.toFixed(2)]};
+             Boots:['Ботинки',boots(),'Скорость бега ×'+boots().spd.toFixed(2)]};
     var info=map[key];
     document.getElementById('equipInfo').innerHTML='<div class="item-icon">'+(info[1].icon||'')+'</div><div><div class="t">'+info[0]+' — '+info[1].name+'</div><div class="d">'+info[2]+'</div></div>';
   }});
@@ -743,10 +779,10 @@ function buildEquipTab(){
 function renderMenu(){
   if(currentTab==='talents'){
     menuTitle.textContent='Таланты';var hs=heroStats();
-    menuContent.innerHTML='<div class="item"><div class="item-icon">⚔️</div><div style="flex:1"><div class="t">Атака (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+hs.dmg+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div><div class="item"><div class="item-icon">❤️</div><div style="flex:1"><div class="t">Здоровье (ур. '+state.hpLvl+')</div><div class="d">Макс. HP: '+hs.maxHp+'</div></div><button id="mi-hp" '+(state.gold<hpCost()?'disabled':'')+'>'+hpCost()+'</button></div><div class="item"><div class="item-icon">💨</div><div style="flex:1"><div class="t">Ловкость (ур. '+state.agiLvl+')</div><div class="d">Уклонение: '+(hs.dodge*100).toFixed(0)+'% (макс. '+(AGI_MAX*100).toFixed(0)+'%)</div></div><button id="mi-agi" '+(state.gold<agiCost()?'disabled':'')+'>'+agiCost()+'</button></div>';
+    menuContent.innerHTML='<div class="item"><div class="item-icon">⚔️</div><div style="flex:1"><div class="t">Атака (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+hs.dmg+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div><div class="item"><div class="item-icon">❤️</div><div style="flex:1"><div class="t">Здоровье (ур. '+state.hpLvl+')</div><div class="d">Макс. HP: '+hs.maxHp+'</div></div><button id="mi-hp" '+(state.gold<hpCost()?'disabled':'')+'>'+hpCost()+'</button></div><div class="item"><div class="item-icon">🛡️</div><div style="flex:1"><div class="t">Парирование (ур. '+state.parryLvl+')</div><div class="d">Шанс парировать: '+(hs.parry*100).toFixed(0)+'% (макс. '+(PARRY_MAX*100).toFixed(0)+'%)</div></div><button id="mi-parry" '+(state.gold<parryCost()?'disabled':'')+'>'+parryCost()+'</button></div>';
     document.getElementById('mi-dmg').onclick=function(){if(state.gold>=dmgCost()){state.gold-=dmgCost();state.dmgLvl++;save();renderMenu();updateUI()}};
     document.getElementById('mi-hp').onclick=function(){if(state.gold>=hpCost()){state.gold-=hpCost();state.hpLvl++;save();renderMenu();updateUI()}};
-    document.getElementById('mi-agi').onclick=function(){if(state.gold>=agiCost()){state.gold-=agiCost();state.agiLvl++;save();renderMenu();updateUI()}};
+    document.getElementById('mi-parry').onclick=function(){if(state.gold>=parryCost()){state.gold-=parryCost();state.parryLvl++;save();renderMenu();updateUI()}};
   }else if(currentTab==='equip'){buildEquipTab();}
   else if(currentTab==='shop'){
     menuTitle.textContent='Лавка';
@@ -754,13 +790,13 @@ function renderMenu(){
     var html='<div class="section-title">Расходники</div>';
     html+='<div class="item"><div class="item-icon">🧪</div><div style="flex:1"><div class="t">Зелье лечения</div><div class="d">Восстанавливает 50% HP. В наличии: '+state.potions+'</div></div><button id="mi-potion" '+(state.gold<POTION_COST?'disabled':'')+'>'+POTION_COST+'</button></div>';
     html+='<div class="item"><div class="item-icon">🍶</div><div style="flex:1"><div class="t">Использовать зелье</div><div class="d">'+(state.potions>0?'+50% HP':'Нет зелий')+'</div></div><button id="mi-usepotion" '+(state.potions<=0?'disabled':'')+'>Выпить</button></div>';
-    html+='<div class="item"><div class="item-icon">⚡</div><div style="flex:1"><div class="t">Ускоритель (×2 урон)</div><div class="d">'+(boostActive?'Активен ещё '+boostLeft+'с':'На 60 секунд')+'</div></div><button id="mi-boost" '+(state.gold<BOOST_COST||boostActive?'disabled':'')+'>'+BOOST_COST+'</button></div>';
-    html+=shopSection('Оружие','weapon',WEAPONS,function(it){return 'Урон +'+it.dmg+' · '+it.speed.toFixed(1)+' уд/с'});
-    html+=shopSection('Шлемы','helmet',HELMETS,function(it){return it.dodge>0?('Уклонение +'+(it.dodge*100).toFixed(0)+'%'):'Без бонуса'});
+    html+='<div class="item"><div class="item-icon">⚡</div><div style="flex:1"><div class="t">Усиление урона ×2</div><div class="d">'+(boostActive?'Активен ещё '+boostLeft+'с':'На 60 секунд')+'</div></div><button id="mi-boost" '+(state.gold<BOOST_COST||boostActive?'disabled':'')+'>'+BOOST_COST+'</button></div>';
+    html+=shopSection('Оружие','weapon',WEAPONS,function(it){return 'Урон +'+it.dmg+' · парир. '+(it.parry*100).toFixed(0)+'%'});
+    html+=shopSection('Шлемы','helmet',HELMETS,function(it){return it.hp>0?('HP +'+it.hp):'Без бонуса'});
     html+=shopSection('Нагрудники','chest',CHESTS,function(it){return it.hp>0?('HP +'+it.hp):'Без бонуса'});
-    html+=shopSection('Щиты','shield',SHIELDS,function(it){return it.block>0?('Блок '+(it.block*100).toFixed(0)+'% · уклонение +'+(it.dodge*100).toFixed(0)+'% · HP +'+it.hp):'Без бонуса'});
+    html+=shopSection('Щиты','shield',SHIELDS,function(it){return it.parry>0?('Парир. '+(it.parry*100).toFixed(0)+'%'+(it.hp>0?' · HP +'+it.hp:'')):'Без бонуса'});
     html+=shopSection('Поножи','legs',LEGS,function(it){return it.hp>0?('HP +'+it.hp):'Без бонуса'});
-    html+=shopSection('Ботинки','boots',BOOTS,function(it){return 'Скорость ×'+it.spd.toFixed(2)});
+    html+=shopSection('Ботинки','boots',BOOTS,function(it){return 'Бег ×'+it.spd.toFixed(2)});
     menuContent.innerHTML=html;
     document.getElementById('mi-potion').onclick=function(){if(state.gold>=POTION_COST){state.gold-=POTION_COST;state.potions++;save();renderMenu();updateUI()}};
     document.getElementById('mi-usepotion').onclick=function(){if(state.potions>0){state.potions--;state.heroHp=Math.min(state.maxHp,state.heroHp+state.maxHp*0.5);save();renderMenu();updateUI()}};
@@ -776,7 +812,8 @@ function renderMenu(){
     document.getElementById('mi-daily').onclick=function(){if(state.lastDaily!==today){state.gold+=reward;state.streak=newStreak;state.lastDaily=today;save();renderMenu();updateUI()}};
   }else if(currentTab==='stats'){
     menuTitle.textContent='Характеристики';var hs=heroStats();
-    menuContent.innerHTML='<div class="stat-row"><span>Волна</span><span>'+state.wave+'</span></div><div class="stat-row"><span>Убито монстров</span><span>'+state.kills+'</span></div><div class="stat-row"><span>Золото</span><span>'+fmt(state.gold)+'</span></div><div class="stat-row"><span>Урон</span><span>'+hs.dmg+'</span></div><div class="stat-row"><span>Скорость удара</span><span>'+hs.speed.toFixed(1)+' уд/с</span></div><div class="stat-row"><span>Здоровье</span><span>'+Math.ceil(state.heroHp)+' / '+hs.maxHp+'</span></div><div class="stat-row"><span>Уклонение</span><span>'+(hs.dodge*100).toFixed(0)+'%</span></div><div class="stat-row"><span>Блок</span><span>'+(hs.block*100).toFixed(0)+'%</span></div><div class="stat-row"><span>Оружие</span><span>'+weapon().name+'</span></div><div class="stat-row"><span>Шлем</span><span>'+helmet().name+'</span></div><div class="stat-row"><span>Нагрудник</span><span>'+chest().name+'</span></div><div class="stat-row"><span>Щит</span><span>'+shield().name+'</span></div><div class="stat-row"><span>Поножи</span><span>'+legs().name+'</span></div><div class="stat-row"><span>Ботинки</span><span>'+boots().name+'</span></div><div class="stat-row"><span>Локация</span><span>'+loc().name+'</span></div>';
+    var boostActive=Date.now()<state.boostUntil;
+    menuContent.innerHTML='<div class="stat-row"><span>Волна</span><span>'+state.wave+'</span></div><div class="stat-row"><span>Убито монстров</span><span>'+state.kills+'</span></div><div class="stat-row"><span>Золото</span><span>'+fmt(state.gold)+'</span></div><div class="stat-row"><span>Урон</span><span>'+hs.dmg+(boostActive?' ×2':'' )+'</span></div><div class="stat-row"><span>Здоровье</span><span>'+Math.ceil(state.heroHp)+' / '+hs.maxHp+'</span></div><div class="stat-row"><span>Парирование</span><span>'+(hs.parry*100).toFixed(0)+'%</span></div><div class="stat-row"><span>— от оружия</span><span>'+(hs.parryFromWeapon*100).toFixed(0)+'%</span></div><div class="stat-row"><span>— от щита</span><span>'+(hs.parryFromShield*100).toFixed(0)+'%</span></div><div class="stat-row"><span>Оружие</span><span>'+weapon().name+'</span></div><div class="stat-row"><span>Шлем</span><span>'+helmet().name+'</span></div><div class="stat-row"><span>Нагрудник</span><span>'+chest().name+'</span></div><div class="stat-row"><span>Щит</span><span>'+shield().name+'</span></div><div class="stat-row"><span>Поножи</span><span>'+legs().name+'</span></div><div class="stat-row"><span>Ботинки</span><span>'+boots().name+'</span></div><div class="stat-row"><span>Локация</span><span>'+loc().name+'</span></div>';
   }
 }
 function shopSection(title,kind,list,desc){
@@ -787,7 +824,16 @@ function shopSection(title,kind,list,desc){
   return html;
 }
 function save(){try{var d=JSON.stringify(state);if(tg&&tg.CloudStorage)tg.CloudStorage.setItem(SAVE_KEY,d);localStorage.setItem(SAVE_KEY,d)}catch(e){}}
-function load(){try{var r=localStorage.getItem(SAVE_KEY);if(r)Object.assign(state,JSON.parse(r));}catch(e){}if(tg&&tg.CloudStorage){try{tg.CloudStorage.getItem(SAVE_KEY,function(err,val){if(!err&&val){try{Object.assign(state,JSON.parse(val));updateUI();}catch(e){}}});}catch(e){}}updateUI();}
+function load(){
+  try{var r=localStorage.getItem(SAVE_KEY);if(r)Object.assign(state,JSON.parse(r));}catch(e){}
+  try{
+    var old=localStorage.getItem('otecgames_strannik_v30');
+    if(old){var o=JSON.parse(old);if(o.agiLvl&&!state.parryLvl)state.parryLvl=o.agiLvl;if(o.gold&&!state.gold)state.gold=o.gold;}
+  }catch(e){}
+  if(!state.parryLvl)state.parryLvl=1;
+  if(tg&&tg.CloudStorage){try{tg.CloudStorage.getItem(SAVE_KEY,function(err,val){if(!err&&val){try{Object.assign(state,JSON.parse(val));updateUI();}catch(e){}}});}catch(e){}}
+  updateUI();
+}
 var last=performance.now(),saveTimer=0;
 function loop(now){var dt=Math.min((now-last)/1000,0.1);last=now;update(dt);render();saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save();}requestAnimationFrame(loop);}
 resize();hero.x=80;hero.y=H*0.76;load();updateUI();requestAnimationFrame(loop);
