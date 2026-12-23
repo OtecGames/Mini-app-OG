@@ -197,42 +197,6 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 'use strict';
 
 var tg=(window.Telegram&&window.Telegram.WebApp)?window.Telegram.WebApp:null;
-var SUPABASE_URL = 'https://cllovgcgzimhoieoniid.supabase.co';
-var SUPABASE_ANON_KEY = 'sb_publishable_tI28SGMrt8Kr7Kfg0Y0Dpw_Th5nnVho';
-var tgInitData = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp.initData : '';
-
-async function apiLoad() {
-  try {
-    var r = await fetch(SUPABASE_URL + '/functions/v1/game-api', {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_ANON_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ initData: tgInitData, action: 'load' })
-    });
-    if (!r.ok) return null;
-    return await r.json();
-  } catch (e) {
-    console.warn('apiLoad failed', e);
-    return null;
-  }
-}
-
-async function apiSave(st) {
-  try {
-    await fetch(SUPABASE_URL + '/functions/v1/game-api', {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_ANON_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ initData: tgInitData, action: 'save', state: st })
-    });
-  } catch (e) {
-    console.warn('apiSave failed', e);
-  }
-}  
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 
 var BASE_DMG=5,BASE_HP=100,HP_STEP=25,PARRY_STEP=0.012,PARRY_MAX=0.35;
@@ -1103,119 +1067,489 @@ function drawBossBar(){
   for(var i=1;i<totalSections;i++){
     var sx=bx+(bw*i/totalSections);
     ctx.beginPath();ctx.moveTo(sx,by);ctx.lineTo(sx,by+bh);ctx.stroke();
-  function shopSection(title,kind,list,desc){
+  }
+  ctx.fillStyle='#e8d8ff';
+  ctx.font='bold 10px Cinzel,Georgia,serif';
+  ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=3;
+  ctx.fillText('BOSS HOBGOBLIN',bx+bw/2,by-4);
+  ctx.shadowBlur=0;
+
+  ctx.restore();
+}
+
+/* === НАДПИСЬ БОССА В СТИЛЕ РЕФЕРЕНСА === */
+function drawBossBanner(){
+  if(bossBanner<=0)return;
+  var k=Math.min(1,bossBanner/BOSS_BANNER_TIME);
+  var alpha=Math.min(1,(1-k)*4)*Math.min(1,k*3);
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,'+(0.72*alpha)+')';
+  ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=alpha;
+
+  var cx=W/2, cy=H*0.44;
+  // масштаб под ширину экрана
+  var sc=Math.min(1, W/380);
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.scale(sc,sc);
+  ctx.rotate(-0.08);
+
+  // «кровавые» брызги
+  ctx.fillStyle='#a00';
+  for(var i=0;i<24;i++){
+    var ang=(i*97)%360, r=100+((i*53)%50);
+    var bx=Math.cos(ang)*r*0.9, by=Math.sin(ang)*r*0.45;
+    ctx.beginPath();ctx.arc(bx,by,2+((i*7)%4),0,Math.PI*2);ctx.fill();
+  }
+
+  // BOSS — рваные чёрно-красные буквы
+  ctx.font='900 54px Cinzel Decorative, Cinzel, Georgia, serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  // тень/подложка
+  ctx.fillStyle='#000';
+  ctx.fillText('BOSS',-18,-22);
+  ctx.fillStyle='#1a0000';
+  ctx.fillText('BOSS',-22,-26);
+  // красный слой
+  ctx.fillStyle='#c01818';
+  ctx.fillText('BOSS',-24,-28);
+  // светлый блик сверху
+  ctx.save();
+  ctx.beginPath();ctx.rect(-200,-70,400,50);ctx.clip();
+  ctx.fillStyle='#f0d8d8';
+  ctx.fillText('BOSS',-22,-26);
+  ctx.restore();
+
+  // HOBGOBLIN
+  ctx.font='900 30px Cinzel Decorative, Cinzel, Georgia, serif';
+  ctx.fillStyle='#000';
+  ctx.fillText('HOBGOBLIN',12,26);
+  ctx.fillStyle='#1a0000';
+  ctx.fillText('HOBGOBLIN',10,23);
+  ctx.fillStyle='#c01818';
+  ctx.fillText('HOBGOBLIN',8,21);
+  ctx.save();
+  ctx.beginPath();ctx.rect(-200,5,400,24);ctx.clip();
+  ctx.fillStyle='#f0d8d8';
+  ctx.fillText('HOBGOBLIN',10,23);
+  ctx.restore();
+
+  // пентаграмма между словами
+  ctx.strokeStyle='#c02020';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(2,-4,16,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();
+  for(var i=0;i<5;i++){
+    var a1=-Math.PI/2+i*Math.PI*2/5, a2=a1+Math.PI*4/5;
+    if(i===0)ctx.moveTo(2+Math.cos(a1)*14,-4+Math.sin(a1)*14);
+    ctx.lineTo(2+Math.cos(a2)*14,-4+Math.sin(a2)*14);
+  }
+  ctx.closePath();ctx.stroke();
+
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawCreature(m){
+  var l=loc().m,sz=m.size,kind=m.kind;
+  ctx.save();
+  ctx.translate(m.x,m.y);
+  if(m.dead){
+    var k=Math.min(1,m.dying/0.4);
+    ctx.globalAlpha=1-k;ctx.rotate(k*0.7);
+  }
+  var isBoss=m.isBoss;
+  var bodyColor=m.hitFlash>0?'#ffffff':(isBoss?'#7a6a4a':l.body);
+  var bellyColor=m.hitFlash>0?'#ffffff':(isBoss?'#9a8a5a':(l.belly||l.body));
+  var skinColor=m.hitFlash>0?'#ffffff':(isBoss?'#8a7a5a':(l.skin||l.body));
+  var bob=Math.sin(m.walk)*2;
+  var atk=Math.max(0,m.atkAnim)*3;
+
+  if(isBoss){
+    ctx.save();
+    for(var fl=0;fl<7;fl++){
+      var fx=-sz*1.2+fl*(sz*2.4/6);
+      var fh=sz*(1.8+Math.sin(T*6+fl*1.3)*0.5);
+      var fg=ctx.createLinearGradient(0,0,0,-fh);
+      fg.addColorStop(0,'rgba(120,10,10,0.75)');
+      fg.addColorStop(0.5,'rgba(180,20,20,0.45)');
+      fg.addColorStop(1,'rgba(80,0,0,0)');
+      ctx.fillStyle=fg;
+      ctx.beginPath();
+      ctx.moveTo(fx-sz*0.35,4);
+      ctx.quadraticCurveTo(fx-sz*0.2,-fh*0.5,fx+Math.sin(T*4+fl)*sz*0.2,-fh);
+      ctx.quadraticCurveTo(fx+sz*0.2,-fh*0.5,fx+sz*0.35,4);
+      ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawContactShadow(0,3,sz*1.6,sz*0.7,1);
+
+  ctx.strokeStyle=bodyColor;ctx.lineWidth=sz*0.3;ctx.lineCap='round';
+  var legSwing=Math.sin(m.walk)*5;
+  ctx.beginPath();ctx.moveTo(-sz*0.28,0);ctx.lineTo(-sz*0.28-legSwing*0.35,-sz*0.55+bob*0.3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(sz*0.28,0);ctx.lineTo(sz*0.28+legSwing*0.35,-sz*0.55+bob*0.3);ctx.stroke();
+
+  ctx.fillStyle=bodyColor;
+  rr(-sz*0.52,-sz*1.45+bob,sz*1.04,sz*0.95,sz*0.25);ctx.fill();
+  ctx.fillStyle=bellyColor;
+  ctx.beginPath();ctx.ellipse(0,-sz*0.9+bob,sz*0.32,sz*0.38,0,0,Math.PI*2);ctx.fill();
+
+  ctx.strokeStyle=skinColor;ctx.lineWidth=sz*0.24;
+  var armSwing=Math.sin(m.walk+Math.PI)*4;
+  ctx.beginPath();ctx.moveTo(-sz*0.52,-sz*1.25+bob);ctx.lineTo(-sz*0.92,-sz*0.75+bob+armSwing*0.3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(sz*0.52,-sz*1.25+bob);ctx.lineTo(sz*0.95+atk*3,-sz*0.85+bob-atk*2.5);ctx.stroke();
+
+  ctx.save();
+  ctx.translate(sz*0.95+atk*3,-sz*0.85+bob-atk*2.5);
+  ctx.rotate(0.35-atk*0.5);
+  if(isBoss){
+    ctx.strokeStyle='#d8e2ee';ctx.lineWidth=sz*0.12;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(sz*0.7,-sz*0.7);ctx.stroke();
+    ctx.strokeStyle='#6a4a2a';ctx.lineWidth=sz*0.18;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-sz*0.2,sz*0.2);ctx.stroke();
+    ctx.fillStyle='#c8a040';
+    ctx.beginPath();ctx.arc(0,0,sz*0.1,0,Math.PI*2);ctx.fill();
+  }else{
+    ctx.strokeStyle='#8a6a3a';ctx.lineWidth=sz*0.14;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(sz*0.55,-sz*0.55);ctx.stroke();
+    ctx.fillStyle='#b0a080';
+    ctx.beginPath();ctx.arc(sz*0.55,-sz*0.55,sz*0.2,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+
+  var headY=-sz*1.85+bob;
+  ctx.fillStyle=bodyColor;
+  ctx.beginPath();ctx.ellipse(0,headY,sz*0.55,sz*0.5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=bellyColor;
+  ctx.beginPath();ctx.ellipse(0,headY+sz*0.08,sz*0.34,sz*0.28,0,0,Math.PI*2);ctx.fill();
+
+  if(isBoss){
+    ctx.fillStyle='#c8a040';ctx.strokeStyle='#1a2028';ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.moveTo(-sz*0.35,headY-sz*0.42);
+    ctx.lineTo(-sz*0.42,headY-sz*0.75);
+    ctx.lineTo(-sz*0.2,headY-sz*0.58);
+    ctx.lineTo(0,headY-sz*0.82);
+    ctx.lineTo(sz*0.2,headY-sz*0.58);
+    ctx.lineTo(sz*0.42,headY-sz*0.75);
+    ctx.lineTo(sz*0.35,headY-sz*0.42);
+    ctx.closePath();ctx.fill();ctx.stroke();
+  }
+
+  ctx.fillStyle=isBoss?'#5a3a1e':l.horn;
+  if(kind==='goblin'||kind==='zombie'){
+    ctx.beginPath();ctx.moveTo(-sz*0.45,headY-sz*0.05);ctx.lineTo(-sz*1.0,headY-sz*0.35);ctx.lineTo(-sz*0.4,headY-sz*0.35);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(sz*0.45,headY-sz*0.05);ctx.lineTo(sz*1.0,headY-sz*0.35);ctx.lineTo(sz*0.4,headY-sz*0.35);ctx.closePath();ctx.fill();
+  }else if(kind==='golem'){
+    ctx.beginPath();ctx.moveTo(-sz*0.32,headY-sz*0.38);ctx.lineTo(-sz*0.52,headY-sz*0.9);ctx.lineTo(-sz*0.14,headY-sz*0.44);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(sz*0.32,headY-sz*0.38);ctx.lineTo(sz*0.52,headY-sz*0.9);ctx.lineTo(sz*0.14,headY-sz*0.44);ctx.closePath();ctx.fill();
+  }else if(kind==='troll'||kind==='boss_troll'){
+    ctx.beginPath();ctx.moveTo(0,headY-sz*0.42);ctx.lineTo(-sz*0.2,headY-sz*0.85);ctx.lineTo(sz*0.2,headY-sz*0.85);ctx.closePath();ctx.fill();
+  }else{
+    ctx.beginPath();ctx.arc(-sz*0.3,headY-sz*0.3,sz*0.18,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(sz*0.3,headY-sz*0.3,sz*0.18,0,Math.PI*2);ctx.fill();
+  }
+
+  ctx.fillStyle='#1a0e0e';
+  ctx.beginPath();ctx.arc(-sz*0.2,headY-sz*0.05,sz*0.13,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sz*0.2,headY-sz*0.05,sz*0.13,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=m.hitFlash>0?'#ff4444':(isBoss?'#ff5544':l.eye);
+  ctx.beginPath();ctx.arc(-sz*0.18,headY-sz*0.05,sz*0.07,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sz*0.18,headY-sz*0.05,sz*0.07,0,Math.PI*2);ctx.fill();
+
+  ctx.strokeStyle=l.horn;ctx.lineWidth=sz*0.1;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-sz*0.34,headY-sz*0.2);ctx.lineTo(-sz*0.1,headY-sz*0.12);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(sz*0.34,headY-sz*0.2);ctx.lineTo(sz*0.1,headY-sz*0.12);ctx.stroke();
+
+  ctx.fillStyle='#1a0e0e';
+  ctx.beginPath();ctx.moveTo(-sz*0.26,headY+sz*0.2);ctx.quadraticCurveTo(0,headY+sz*0.42,sz*0.26,headY+sz*0.2);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e8e0c8';
+  ctx.beginPath();ctx.moveTo(-sz*0.18,headY+sz*0.24);ctx.lineTo(-sz*0.1,headY+sz*0.38);ctx.lineTo(-sz*0.02,headY+sz*0.24);ctx.fill();
+  ctx.beginPath();ctx.moveTo(sz*0.18,headY+sz*0.24);ctx.lineTo(sz*0.1,headY+sz*0.38);ctx.lineTo(sz*0.02,headY+sz*0.24);ctx.fill();
+
+  if(m.atkAnim>0){
+    ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(-sz*0.4,headY,sz*0.95,-0.6,0.6);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawMonster(m){
+  drawCreature(m);
+  if(!m.dead){var w=m.isBoss?60:40,ra=Math.max(0,m.hp/m.maxHp);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(m.x-w/2,m.y-m.size*3.1,w,m.isBoss?6:4);ctx.fillStyle=m.isBoss?'#c02030':'#9a3a3a';ctx.fillRect(m.x-w/2,m.y-m.size*3.1,w*ra,m.isBoss?6:4);}
+}
+function render(){
+  if(W<2||H<2)return;
+  ctx.clearRect(0,0,W,H);drawBg();drawHero();
+  for(var i=0;i<monsters.length;i++)drawMonster(monsters[i]);
+  for(var i=0;i<particles.length;i++){var p=particles[i];ctx.globalAlpha=Math.max(0,p.life/p.maxLife);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  for(var i=0;i<goldP.length;i++){var p=goldP[i],k=p.t/p.dur,x=p.x+(p.tx-p.x)*k,y=p.y+(p.ty-p.y)*k-Math.sin(k*Math.PI)*40;ctx.save();ctx.shadowColor='#e8c060';ctx.shadowBlur=12;ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();ctx.restore();}
+  ctx.textAlign='center';ctx.font='bold 14px Cinzel,Georgia,serif';ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=4;
+  for(var i=0;i<texts.length;i++){var f=texts[i];ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y)}
+  ctx.shadowBlur=0;ctx.globalAlpha=1;
+  drawHPBar();
+  drawBoostTimer();
+  drawBossBar();
+
+  if(waveFade>0){
+    ctx.fillStyle='rgba(0,0,0,'+(waveFade*0.85)+')';
+    ctx.fillRect(0,0,W,H);
+  }
+  drawBossBanner();
+}
+
+var goldEl=document.getElementById('gold'),infoEl=document.getElementById('info');
+function dmgCost(){return Math.floor(10*Math.pow(1.45,state.dmgLvl-1))}
+function hpCost(){return Math.floor(20*Math.pow(1.6,state.hpLvl-1))}
+function parryCost(){return Math.floor(30*Math.pow(1.8,state.parryLvl-1))}
+function costOf(kind){return Math.floor((kind==='weapon'?60:kind==='helmet'?50:kind==='chest'?80:kind==='shield'?70:kind==='legs'?70:60)*Math.pow(2.2,state[kind+'Lvl']))}
+function abilityCost(lvl){return Math.floor(60*Math.pow(1.55,lvl-1))}
+function fmt(n){if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.floor(n).toString()}
+var goldShown=0;
+function animateGold(){goldShown+=(state.gold-goldShown)*0.15;if(Math.abs(state.gold-goldShown)<0.5)goldShown=state.gold;goldEl.innerHTML=fmt(goldShown)+' <small>золота</small>';if(goldShown!==state.gold)requestAnimationFrame(animateGold)}
+function updateUI(){if(goldShown!==state.gold)requestAnimationFrame(animateGold);var l=loc();infoEl.innerHTML='Волна '+state.wave+(isBossWave()?' <span style="color:#ff4444">БОСС</span>':'')+'<br>'+l.name+' <span style="color:#6a7888">('+waveInLoc()+'/'+LOC_WAVES+')</span>';}
+
+var menu=document.getElementById('menu'),menuTitle=document.getElementById('menuTitle'),menuContent=document.getElementById('menuContent');
+var currentTab='talents';
+var talentsSubTab='talents';
+function openMenu(t){currentTab=t||'talents';menu.classList.add('open');renderMenu()}
+document.getElementById('btnTalents').onclick=function(){openMenu('talents')};
+document.getElementById('btnEquip').onclick=function(){openMenu('equip')};
+document.getElementById('btnShop').onclick=function(){openMenu('shop')};
+document.getElementById('btnDaily').onclick=function(){openMenu('daily')};
+document.getElementById('btnStats').onclick=function(){openMenu('stats')};
+document.getElementById('menuClose').onclick=function(){menu.classList.remove('open')};
+menu.onclick=function(e){if(e.target===menu)menu.classList.remove('open')};
+
+function tilesRow(active, total, cls){
+  var s='';
+  for(var i=1;i<=total;i++){
+    s+='<span class="tile'+(i<=active?(' on-'+cls):'')+'"></span>';
+  }
+  return '<div class="tiles-row">'+s+'</div>';
+}
+
+function paintKnightPortrait(c,cx,cy,scale){
+  c.save();
+  c.translate(cx,cy);c.scale(scale,scale);
+  var bg=c.createRadialGradient(0,-8,6,0,-8,90);
+  bg.addColorStop(0,'rgba(120,150,180,0.18)');
+  bg.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=bg;c.beginPath();c.arc(0,-8,90,0,Math.PI*2);c.fill();
+  c.fillStyle='#3a1010';
+  c.beginPath();c.moveTo(-58,34);c.quadraticCurveTo(-70,8,-56,-14);c.lineTo(-42,-8);c.quadraticCurveTo(-50,14,-46,34);c.closePath();c.fill();
+  var steel=c.createLinearGradient(-60,-40,60,20);
+  steel.addColorStop(0,'#e8eef4');steel.addColorStop(0.35,'#9aa8b8');steel.addColorStop(0.7,'#5a6878');steel.addColorStop(1,'#2a323a');
+  c.fillStyle=steel;
+  c.beginPath();c.moveTo(-56,-6);c.quadraticCurveTo(-62,-34,-36,-42);c.quadraticCurveTo(-22,-46,-14,-30);c.quadraticCurveTo(-30,-16,-40,4);c.closePath();c.fill();
+  c.strokeStyle='#1a2028';c.lineWidth=2;c.stroke();
+  c.beginPath();c.moveTo(56,-6);c.quadraticCurveTo(62,-34,36,-42);c.quadraticCurveTo(22,-46,14,-30);c.quadraticCurveTo(30,-16,40,4);c.closePath();c.fill();c.stroke();
+  var chestG=c.createLinearGradient(0,-30,0,44);
+  chestG.addColorStop(0,'#aebac8');chestG.addColorStop(0.5,'#66727e');chestG.addColorStop(1,'#2a323a');
+  c.fillStyle=chestG;
+  c.beginPath();c.moveTo(-34,-24);c.quadraticCurveTo(0,-36,34,-24);c.lineTo(42,26);c.quadraticCurveTo(0,46,-42,26);c.closePath();c.fill();
+  c.strokeStyle='#1a2028';c.lineWidth=2;c.stroke();
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=3;c.beginPath();c.moveTo(-18,-18);c.quadraticCurveTo(0,-26,18,-18);c.stroke();
+  c.strokeStyle='#d8e2ee';c.lineWidth=3;c.beginPath();c.moveTo(0,-4);c.lineTo(0,22);c.moveTo(-10,8);c.lineTo(10,8);c.stroke();
+  c.fillStyle='#2a323a';c.fillRect(-12,-34,24,10);
+  var helmG=c.createLinearGradient(-30,-86,30,-30);
+  helmG.addColorStop(0,'#eef4fa');helmG.addColorStop(0.45,'#a8b6c4');helmG.addColorStop(1,'#4a5662');
+  c.fillStyle=helmG;
+  c.beginPath();c.moveTo(-26,-34);c.quadraticCurveTo(-32,-70,0,-84);c.quadraticCurveTo(32,-70,26,-34);c.quadraticCurveTo(0,-28,-26,-34);c.closePath();c.fill();
+  c.strokeStyle='#1a2028';c.lineWidth=2;c.stroke();
+  c.fillStyle='#10151a';
+  c.beginPath();c.moveTo(-16,-46);c.quadraticCurveTo(0,-52,16,-46);c.lineTo(13,-34);c.quadraticCurveTo(0,-30,-13,-34);c.closePath();c.fill();
+  c.strokeStyle='#c8d4e0';c.lineWidth=2;c.beginPath();c.moveTo(-8,-43);c.lineTo(-8,-34);c.moveTo(0,-44);c.lineTo(0,-33);c.moveTo(8,-43);c.lineTo(8,-34);c.stroke();
+  c.fillStyle='#c8d4e0';c.beginPath();c.moveTo(0,-82);c.quadraticCurveTo(12,-98,28,-92);c.quadraticCurveTo(16,-86,10,-76);c.closePath();c.fill();c.strokeStyle='#1a2028';c.lineWidth=1.5;c.stroke();
+  c.strokeStyle='#8a98a8';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(40,10);c.lineTo(66,-18);c.stroke();
+  c.strokeStyle='#d8e2ee';c.lineWidth=2;c.beginPath();c.moveTo(40,10);c.lineTo(66,-18);c.stroke();
+  c.fillStyle='#a8b8c8';c.beginPath();c.arc(40,10,4,0,Math.PI*2);c.fill();
+  c.restore();
+}
+
+function iconHtml(key){
+  return '<div class="item-icon">'+(ITEM_ICONS[key]||ITEM_ICONS.empty)+'</div>';
+}
+function setSlot(id,name,bonus,empty){var el=document.getElementById(id);el.classList.toggle('empty',!!empty);el.querySelector('.slot-item').textContent=name;el.querySelector('.slot-bonus').textContent=bonus;}
+function buildEquipTab(){
+  menuTitle.textContent='Герой';
+  menuContent.innerHTML='<div id="equipWrap"><canvas id="equipCanvas"></canvas>'+
+    '<div class="eq-slot" id="slotWeapon"><div class="slot-name">Оружие</div><div class="slot-item"></div><div class="slot-bonus"></div></div>'+
+    '<div class="eq-slot" id="slotHelmet"><div class="slot-name">Шлем</div><div class="slot-item"></div><div class="slot-bonus"></div></div>'+
+    '<div class="eq-slot" id="slotChest"><div class="slot-name">Нагрудник</div><div class="slot-item"></div><div class="slot-bonus"></div></div>'+
+    '<div class="eq-slot" id="slotShield"><div class="slot-name">Щит</div><div class="slot-item"></div><div class="slot-bonus"></div></div>'+
+    '<div class="eq-slot" id="slotLegs"><div class="slot-name">Поножи</div><div class="slot-item"></div><div class="slot-bonus"></div></div>'+
+    '<div class="eq-slot" id="slotBoots"><div class="slot-name">Ботинки</div><div class="slot-item"></div><div class="slot-bonus"></div></div>'+
+    '</div><div id="equipInfo" class="item"><div><div class="t">Нажми на слот</div><div class="d">Здесь появится описание предмета</div></div></div>';
+  var w=weapon(),hl=helmet(),ch=chest(),sh=shield(),lg=legs(),bt=boots();
+  setSlot('slotWeapon',w.name,'Урон +'+w.dmg+' · парир. '+(w.parry*100).toFixed(0)+'%',false);
+  setSlot('slotHelmet',hl.name,hl.hp>0?('HP +'+hl.hp):'—',false);
+  setSlot('slotChest',ch.name,ch.hp>0?('HP +'+ch.hp):'—',state.chestLvl===0);
+  setSlot('slotShield',sh.name,sh.parry>0?('Парир. '+(sh.parry*100).toFixed(0)+'%'):'—',state.shieldLvl===0);
+  setSlot('slotLegs',lg.name,lg.hp>0?('HP +'+lg.hp):'—',state.legsLvl===0);
+  setSlot('slotBoots',bt.name,'Бег ×'+bt.spd.toFixed(2),state.bootsLvl===0);
+  var slots=menuContent.querySelectorAll('.eq-slot');
+  slots.forEach(function(el){el.onclick=function(){
+    var key=el.id.replace('slot','');
+    var map={Weapon:['Оружие',weapon(),'Урон +'+weapon().dmg+' · парирование '+(weapon().parry*100).toFixed(0)+'%'],
+             Helmet:['Шлем',helmet(),helmet().hp>0?('HP +'+helmet().hp):'Без бонуса'],
+             Chest:['Нагрудник',chest(),chest().hp>0?('HP +'+chest().hp):'Без бонуса'],
+             Shield:['Щит',shield(),'Парирование '+(shield().parry*100).toFixed(0)+'%'+(shield().hp>0?' · HP +'+shield().hp:'')],
+             Legs:['Поножи',legs(),legs().hp>0?('HP +'+legs().hp):'Без бонуса'],
+             Boots:['Ботинки',boots(),'Скорость бега ×'+boots().spd.toFixed(2)]};
+    var info=map[key];
+    document.getElementById('equipInfo').innerHTML=iconHtml(info[1].icon||'empty')+'<div><div class="t">'+info[0]+' — '+info[1].name+'</div><div class="d">'+info[2]+'</div></div>';
+  }});
+  setTimeout(function(){
+    var cvs=document.getElementById('equipCanvas');if(!cvs)return;
+    var wrap=document.getElementById('equipWrap'),r=wrap.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+    cvs.width=Math.floor(r.width*dpr);cvs.height=Math.floor(r.height*dpr);
+    var c=cvs.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);
+    paintKnightPortrait(c,r.width/2,r.height*0.58,Math.min(r.width,r.height)/150);
+  },30);
+}
+function renderMenu(){
+  if(currentTab==='talents'){
+    menuTitle.textContent='Таланты';var hs=heroStats();
+    var tabs='<div class="tabbar">'+
+      '<div class="tabbtn '+(talentsSubTab==='talents'?'active':'')+'" id="subTal">Таланты</div>'+
+      '<div class="tabbtn '+(talentsSubTab==='abilities'?'active':'')+'" id="subAb">Способности</div>'+
+      '</div>';
+    if(talentsSubTab==='talents'){
+      menuContent.innerHTML=tabs+
+        '<div class="item">'+iconHtml('weapon')+'<div style="flex:1"><div class="t">Атака (ур. '+state.dmgLvl+')</div><div class="d">Урон: '+hs.dmg+'</div></div><button id="mi-dmg" '+(state.gold<dmgCost()?'disabled':'')+'>'+dmgCost()+'</button></div>'+
+        '<div class="item">'+iconHtml('potion')+'<div style="flex:1"><div class="t">Здоровье (ур. '+state.hpLvl+')</div><div class="d">Макс. HP: '+hs.maxHp+'</div></div><button id="mi-hp" '+(state.gold<hpCost()?'disabled':'')+'>'+hpCost()+'</button></div>'+
+        '<div class="item">'+iconHtml('shield')+'<div style="flex:1"><div class="t">Парирование (ур. '+state.parryLvl+')</div><div class="d">Шанс парировать: '+(hs.parry*100).toFixed(0)+'% (макс. '+(PARRY_MAX*100).toFixed(0)+'%)</div></div><button id="mi-parry" '+(state.gold<parryCost()?'disabled':'')+'>'+parryCost()+'</button></div>';
+      document.getElementById('mi-dmg').onclick=function(){if(state.gold>=dmgCost()){state.gold-=dmgCost();state.dmgLvl++;save();renderMenu();updateUI()}};
+      document.getElementById('mi-hp').onclick=function(){if(state.gold>=hpCost()){state.gold-=hpCost();state.hpLvl++;save();renderMenu();updateUI()}};
+      document.getElementById('mi-parry').onclick=function(){if(state.gold>=parryCost()){state.gold-=parryCost();state.parryLvl++;save();renderMenu();updateUI()}};
+    }else{
+      var bLvl=state.berserkLvl, tLvl=state.tankLvl;
+      var bDmg=berserkDmgBonus()*100, bSpd=berserkSpdBonus()*100, tDR=tankDR()*100;
+      var bCost=abilityCost(bLvl), tCost=abilityCost(tLvl);
+      var bActive=abilityActive('berserk'), tActive=abilityActive('tank');
+      menuContent.innerHTML=tabs+
+        '<div class="ability-card '+(bActive?'active':'')+'">'+
+          '<div class="ability-row">'+iconHtml('berserk')+
+          '<div style="flex:1">'+
+            '<div class="t ability-title-purple">Берсерк — ур. '+bLvl+' <span class="ability-badge badge-purple">Эпическая</span></div>'+
+            '<div class="d">При HP < 30%: урон +'+bDmg.toFixed(0)+'%, скорость атаки +'+bSpd.toFixed(0)+'%</div>'+
+            tilesRow(bLvl,ABILITY_MAX_LVL,'purple')+
+          '</div></div>'+
+          '<div class="ability-actions">'+
+            '<button id="mi-berserk" '+(state.gold<bCost||bLvl>=ABILITY_MAX_LVL?'disabled':'')+'>'+(bLvl>=ABILITY_MAX_LVL?'МАКС':('Улучшить '+bCost))+'</button>'+
+            '<button id="mi-berserk-act" '+(bActive?'disabled':'')+'>'+(bActive?'Активна':'Выбрать')+'</button>'+
+          '</div>'+
+        '</div>'+
+        '<div class="ability-card '+(tActive?'active-green':'')+'">'+
+          '<div class="ability-row">'+iconHtml('tank')+
+          '<div style="flex:1">'+
+            '<div class="t ability-title-green">Танк — ур. '+tLvl+' <span class="ability-badge badge-green">Редкая</span></div>'+
+            '<div class="d">Получаемый урон снижен на '+tDR.toFixed(0)+'%</div>'+
+            tilesRow(tLvl,ABILITY_MAX_LVL,'green')+
+          '</div></div>'+
+          '<div class="ability-actions">'+
+            '<button id="mi-tank" '+(state.gold<tCost||tLvl>=ABILITY_MAX_LVL?'disabled':'')+'>'+(tLvl>=ABILITY_MAX_LVL?'МАКС':('Улучшить '+tCost))+'</button>'+
+            '<button id="mi-tank-act" '+(tActive?'disabled':'')+'>'+(tActive?'Активна':'Выбрать')+'</button>'+
+          '</div>'+
+        '</div>';
+      document.getElementById('mi-berserk').onclick=function(){if(state.gold>=bCost&&bLvl<ABILITY_MAX_LVL){state.gold-=bCost;state.berserkLvl++;save();renderMenu();updateUI()}};
+      document.getElementById('mi-tank').onclick=function(){if(state.gold>=tCost&&tLvl<ABILITY_MAX_LVL){state.gold-=tCost;state.tankLvl++;save();renderMenu();updateUI()}};
+      document.getElementById('mi-berserk-act').onclick=function(){state.activeAbility='berserk';save();renderMenu();updateUI()};
+      document.getElementById('mi-tank-act').onclick=function(){state.activeAbility='tank';save();renderMenu();updateUI()};
+    }
+    document.getElementById('subTal').onclick=function(){talentsSubTab='talents';renderMenu()};
+    document.getElementById('subAb').onclick=function(){talentsSubTab='abilities';renderMenu()};
+  }else if(currentTab==='equip'){buildEquipTab();}
+  else if(currentTab==='shop'){
+    menuTitle.textContent='Лавка';
+    var boostActive=Date.now()<state.boostUntil,boostLeft=boostActive?Math.ceil((state.boostUntil-Date.now())/1000):0;
+    var colWeapon=shopSection('Оружие','weapon',WEAPONS,function(it){return 'Урон +'+it.dmg+' · парир. '+(it.parry*100).toFixed(0)+'%'});
+    var colEquip=shopSection('Шлемы','helmet',HELMETS,function(it){return it.hp>0?('HP +'+it.hp):'Без бонуса'})
+      +shopSection('Нагрудники','chest',CHESTS,function(it){return it.hp>0?('HP +'+it.hp):'Без бонуса'})
+      +shopSection('Щиты','shield',SHIELDS,function(it){return it.parry>0?('Парир. '+(it.parry*100).toFixed(0)+'%'+(it.hp>0?' · HP +'+it.hp:'')):'Без бонуса'})
+      +shopSection('Поножи','legs',LEGS,function(it){return it.hp>0?('HP +'+it.hp):'Без бонуса'})
+      +shopSection('Ботинки','boots',BOOTS,function(it){return 'Бег ×'+it.spd.toFixed(2)});
+    var colPotion='<div class="section-title">Зелья</div>'
+      +'<div class="item">'+iconHtml('potion')+'<div class="t">Зелье лечения</div><div class="d">+50% HP. В наличии: '+state.potions+'</div><button id="mi-potion" '+(state.gold<POTION_COST?'disabled':'')+'>'+POTION_COST+'</button></div>'
+      +'<div class="item">'+iconHtml('potion')+'<div class="t">Использовать</div><div class="d">'+(state.potions>0?'+50% HP':'Нет зелий')+'</div><button id="mi-usepotion" '+(state.potions<=0?'disabled':'')+'>Выпить</button></div>';
+    var colEffect='<div class="section-title">Эффекты</div>'
+      +'<div class="item">'+iconHtml('boost')+'<div class="t">Усиление урона ×2</div><div class="d">'+(boostActive?'Активен ещё '+boostLeft+'с':'На 60 секунд')+'</div><button id="mi-boost" '+(state.gold<BOOST_COST||boostActive?'disabled':'')+'>'+BOOST_COST+'</button></div>';
+    menuContent.innerHTML='<div class="shop-cols">'+
+      '<div class="shop-col">'+colWeapon+'</div>'+
+      '<div class="shop-col">'+colEquip+'</div>'+
+      '<div class="shop-col">'+colPotion+'</div>'+
+      '<div class="shop-col">'+colEffect+'</div>'+
+    '</div>';
+    document.getElementById('mi-potion').onclick=function(){if(state.gold>=POTION_COST){state.gold-=POTION_COST;state.potions++;save();renderMenu();updateUI()}};
+    document.getElementById('mi-usepotion').onclick=function(){if(state.potions>0){state.potions--;state.heroHp=Math.min(state.maxHp,state.heroHp+state.maxHp*0.5);save();renderMenu();updateUI()}};
+    document.getElementById('mi-boost').onclick=function(){if(state.gold>=BOOST_COST&&Date.now()>=state.boostUntil){state.gold-=BOOST_COST;state.boostUntil=Date.now()+BOOST_DURATION*1000;save();renderMenu();updateUI()}};
+    ['weapon','helmet','chest','shield','legs','boots'].forEach(function(kind){var btn=document.getElementById('mi-buy-'+kind);if(btn)btn.onclick=function(){var c=costOf(kind);if(state.gold>=c){state.gold-=c;state[kind+'Lvl']++;save();renderMenu();updateUI()}}});
+  }else if(currentTab==='daily'){
+    menuTitle.textContent='Ежедневный бонус';
+    var today=new Date().toISOString().slice(0,10),can=state.lastDaily!==today;
+    var yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
+    var newStreak=state.lastDaily===yesterday?state.streak+1:1;
+    var reward=20+newStreak*10;
+    menuContent.innerHTML='<div class="item"><div class="item-icon">'+ITEM_ICONS.boost+'</div><div style="flex:1"><div class="t">Бонус дня</div><div class="d">Серия: '+newStreak+' дн. Награда: '+reward+' золота</div></div><button id="mi-daily" '+(can?'':'disabled')+'>'+(can?'Забрать':'Уже сегодня')+'</button></div>';
+    document.getElementById('mi-daily').onclick=function(){if(state.lastDaily!==today){state.gold+=reward;state.streak=newStreak;state.lastDaily=today;save();renderMenu();updateUI()}};
+  }else if(currentTab==='stats'){
+    menuTitle.textContent='Х-ки';var hs=heroStats();
+    var boostActive=Date.now()<state.boostUntil;
+    var bDmg=berserkDmgBonus()*100, bSpd=berserkSpdBonus()*100, tDR=tankDR()*100;
+    var actName = state.activeAbility==='berserk'?'Берсерк':(state.activeAbility==='tank'?'Танк':'—');
+    menuContent.innerHTML='<div class="stat-row"><span>Уровень</span><span>'+state.level+'</span></div>'+
+      '<div class="stat-row"><span>Опыт</span><span>'+state.xp+' / '+state.xpNext+'</span></div>'+
+      '<div class="stat-row"><span>Волна</span><span>'+state.wave+'</span></div>'+
+      '<div class="stat-row"><span>Убито монстров</span><span>'+state.kills+'</span></div>'+
+      '<div class="stat-row"><span>Золото</span><span>'+fmt(state.gold)+'</span></div>'+
+      '<div class="stat-row"><span>Урон</span><span>'+hs.dmg+(boostActive?' ×2':'')+'</span></div>'+
+      '<div class="stat-row"><span>Здоровье</span><span>'+Math.ceil(state.heroHp)+' / '+hs.maxHp+'</span></div>'+
+      '<div class="stat-row"><span>Парирование</span><span>'+(hs.parry*100).toFixed(0)+'%</span></div>'+
+      '<div class="stat-row"><span>— от оружия</span><span>'+(hs.parryFromWeapon*100).toFixed(0)+'%</span></div>'+
+      '<div class="stat-row"><span>— от щита</span><span>'+(hs.parryFromShield*100).toFixed(0)+'%</span></div>'+
+      '<div class="stat-row"><span>Активная способность</span><span>'+actName+'</span></div>'+
+      '<div class="stat-row"><span>Берсерк</span><span>ур. '+state.berserkLvl+' (+'+bDmg.toFixed(0)+'% урона, +'+bSpd.toFixed(0)+'% скор. при HP<30%)</span></div>'+
+      '<div class="stat-row"><span>Танк</span><span>ур. '+state.tankLvl+' (−'+tDR.toFixed(0)+'% получаемого урона)</span></div>'+
+      '<div class="stat-row"><span>Оружие</span><span>'+weapon().name+'</span></div>'+
+      '<div class="stat-row"><span>Шлем</span><span>'+helmet().name+'</span></div>'+
+      '<div class="stat-row"><span>Нагрудник</span><span>'+chest().name+'</span></div>'+
+      '<div class="stat-row"><span>Щит</span><span>'+shield().name+'</span></div>'+
+      '<div class="stat-row"><span>Поножи</span><span>'+legs().name+'</span></div>'+
+      '<div class="stat-row"><span>Ботинки</span><span>'+boots().name+'</span></div>'+
+      '<div class="stat-row"><span>Локация</span><span>'+loc().name+'</span></div>';
+  }
+}
+function shopSection(title,kind,list,desc){
   var html='<div class="section-title">'+title+'</div>';
   var nextIdx=state[kind+'Lvl']+1,next=list[nextIdx];
   if(next){var cost=costOf(kind);html+='<div class="item">'+iconHtml(next.icon||'empty')+'<div><div class="t">'+next.name+'</div><div class="d">'+desc(next)+'</div></div><button id="mi-buy-'+kind+'" '+(state.gold<cost?'disabled':'')+'>'+cost+'</button></div>';}
   else{html+='<div class="item"><div class="item-icon">'+ITEM_ICONS.empty+'</div><div><div class="t">Максимум</div><div class="d">Все предметы этого типа уже куплены</div></div></div>';}
   return html;
 }
-
-/* ===== СОХРАНЕНИЕ / ЗАГРУЗКА (Supabase + fallback localStorage) ===== */
-function save(){
+function save(){try{var d=JSON.stringify(state);if(tg&&tg.CloudStorage)tg.CloudStorage.setItem(SAVE_KEY,d);localStorage.setItem(SAVE_KEY,d)}catch(e){}}
+function load(){
+  try{var r=localStorage.getItem(SAVE_KEY);if(r)Object.assign(state,JSON.parse(r));}catch(e){}
   try{
-    apiSave({
-      gold: state.gold,
-      wave: state.wave,
-      dmgLvl: state.dmgLvl,
-      hpLvl: state.hpLvl,
-      parryLvl: state.parryLvl,
-      weaponLvl: state.weaponLvl,
-      helmetLvl: state.helmetLvl,
-      chestLvl: state.chestLvl,
-      shieldLvl: state.shieldLvl,
-      legsLvl: state.legsLvl,
-      bootsLvl: state.bootsLvl,
-      level: state.level,
-      xp: state.xp,
-      berserkLvl: state.berserkLvl,
-      tankLvl: state.tankLvl,
-      activeAbility: state.activeAbility,
-      potions: state.potions,
-      boostUntil: state.boostUntil,
-      lastDaily: state.lastDaily,
-      streak: state.streak
-    });
+    var old=localStorage.getItem('otecgames_strannik_v30');
+    if(old){var o=JSON.parse(old);if(o.agiLvl&&!state.parryLvl)state.parryLvl=o.agiLvl;if(o.gold&&!state.gold)state.gold=o.gold;}
   }catch(e){}
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){}
-}
-
-function applyRemote(data){
-  if(!data) return false;
-  if(!(data.telegram_id || data.gold !== undefined)) return false;
-  state.gold = data.gold ?? state.gold;
-  state.wave = data.wave ?? state.wave;
-  state.dmgLvl = data.dmg_lvl ?? state.dmgLvl;
-  state.hpLvl = data.hp_lvl ?? state.hpLvl;
-  state.parryLvl = data.parry_lvl ?? state.parryLvl;
-  state.weaponLvl = data.weapon_lvl ?? state.weaponLvl;
-  state.helmetLvl = data.helmet_lvl ?? state.helmetLvl;
-  state.chestLvl = data.chest_lvl ?? state.chestLvl;
-  state.shieldLvl = data.shield_lvl ?? state.shieldLvl;
-  state.legsLvl = data.legs_lvl ?? state.legsLvl;
-  state.bootsLvl = data.boots_lvl ?? state.bootsLvl;
-  state.level = data.level ?? state.level;
-  state.xp = data.xp ?? state.xp;
-  state.berserkLvl = data.berserk_lvl ?? state.berserkLvl;
-  state.tankLvl = data.tank_lvl ?? state.tankLvl;
-  state.activeAbility = data.active_ability ?? state.activeAbility;
-  state.potions = data.potions ?? state.potions;
-  state.boostUntil = data.boost_until ?? state.boostUntil;
-  state.lastDaily = data.last_daily ?? state.lastDaily;
-  state.streak = data.streak ?? state.streak;
-  state.xpNext = xpNeedForLevel(state.level);
-  return true;
-}
-
-async function load(){
-  var loaded = false;
-  // 1) пробуем Supabase
-  try{
-    var data = await apiLoad();
-    if(applyRemote(data)) loaded = true;
-  }catch(e){ console.warn('load from Supabase failed', e); }
-
-  // 2) фолбэк — localStorage
-  if(!loaded){
-    try{
-      var raw = localStorage.getItem(SAVE_KEY);
-      if(raw) { Object.assign(state, JSON.parse(raw)); }
-    }catch(e){}
-  }
-
-  // 3) страховки от битых данных
-  if(!state.parryLvl) state.parryLvl = 1;
-  if(!state.berserkLvl) state.berserkLvl = 1;
-  if(!state.tankLvl) state.tankLvl = 1;
-  if(!state.level) state.level = 1;
-  if(!state.xp) state.xp = 0;
-  if(!state.xpNext || state.xpNext < xpNeedForLevel(state.level))
-    state.xpNext = xpNeedForLevel(state.level);
-  if(state.activeAbility === undefined) state.activeAbility = null;
-  if(!state.maxHp) state.maxHp = heroStats().maxHp;
-  if(!state.heroHp || state.heroHp > state.maxHp) state.heroHp = state.maxHp;
-
+  if(!state.parryLvl)state.parryLvl=1;
+  if(!state.berserkLvl)state.berserkLvl=1;
+  if(!state.tankLvl)state.tankLvl=1;
+  if(!state.level)state.level=1;
+  if(!state.xp)state.xp=0;
+  if(!state.xpNext||state.xpNext<xpNeedForLevel(state.level))state.xpNext=xpNeedForLevel(state.level);
+  if(state.activeAbility===undefined)state.activeAbility=null;
+  if(tg&&tg.CloudStorage){try{tg.CloudStorage.getItem(SAVE_KEY,function(err,val){if(!err&&val){try{Object.assign(state,JSON.parse(val));updateUI();}catch(e){}}});}catch(e){}}
   updateUI();
 }
-
-/* ===== ИГРОВОЙ ЦИКЛ ===== */
-var last = performance.now(), saveTimer = 0;
-function loop(now){
-  var dt = Math.min((now - last) / 1000, 0.1);
-  last = now;
-  try{ update(dt); render(); }catch(e){ console.error('loop error', e); }
-  saveTimer += dt;
-  if(saveTimer > SAVE_INTERVAL){ saveTimer = 0; save(); }
-  requestAnimationFrame(loop);
-}
-
-/* ===== СТАРТ ===== */
-resize();
-hero.x = 80;
-hero.y = H * GROUND_Y_FRAC;
-load();                 // асинхронно, не блокирует
-requestAnimationFrame(loop);  // цикл запускается сразу
-
+var last=performance.now(),saveTimer=0;
+function loop(now){var dt=Math.min((now-last)/1000,0.1);last=now;update(dt);render();saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save();}requestAnimationFrame(loop);}
+resize();hero.x=80;hero.y=H*GROUND_Y_FRAC;load();updateUI();requestAnimationFrame(loop);
 })();
 </script>
 </body>
