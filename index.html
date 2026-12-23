@@ -93,8 +93,10 @@ var HIT_FLASH_DUR=0.09;
 var HERO_BASE_SPEED=120;
 var ATK_SPEED=1.4;
 var BG_CHANGE_WAVES=5;
-var BG_VER=3; // версия фона, чтобы сбросить кэш (добавляется к URL)
+var BG_VER=3;
 
+/* --- ПОЛОЖЕНИЕ НА ДОРОЖКЕ --- */
+var GROUND_Y_FRAC=0.68;   // уровень ног героя/крипов (на дорожке)
 var STOP_HERO=96;
 var STOP_MON=68;
 var ATK_RANGE=112;
@@ -103,7 +105,6 @@ var BATTLE_ANCHOR=0.58;
 var SPAWN_X=0.78;
 var CREEP_SIZE_MULT=1.35;
 
-/* --- ФОНЫ ПО ЛОКАЦИЯМ с onload/onerror --- */
 var BG_SRCS=[
   'sprites/cloudai_1798022913592.png?v='+BG_VER,
   'sprites/image.jpeg?v='+BG_VER
@@ -201,7 +202,7 @@ function resize(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   var tb=document.getElementById('topbar');
   topbarH=tb?tb.getBoundingClientRect().height:0;
-  if(hero)hero.y=H*0.76;
+  if(hero)hero.y=H*GROUND_Y_FRAC;
 }
 window.addEventListener('resize',resize);setTimeout(resize,100);setTimeout(resize,400);
 
@@ -379,8 +380,15 @@ function drawHeroAnim(st,x,y,alpha){
   ctx.save();
   ctx.globalAlpha=alpha===undefined?1:alpha;
   ctx.translate(x,y);
+  // мягкая тень под ногами
   ctx.fillStyle='rgba(0,0,0,.35)';
-  ctx.beginPath();ctx.ellipse(0,2,w*0.35,5,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,2,w*0.38,6,0,0,Math.PI*2);ctx.fill();
+  // лёгкое световое пятно, чтобы читался как «наклейка»
+  var grd=ctx.createRadialGradient(0,-h*0.4,4,0,-h*0.4,w*0.8);
+  grd.addColorStop(0,'rgba(255,240,200,0.10)');
+  grd.addColorStop(1,'rgba(255,240,200,0)');
+  ctx.fillStyle=grd;
+  ctx.beginPath();ctx.ellipse(0,-h*0.4,w*0.8,h*0.7,0,0,Math.PI*2);ctx.fill();
   ctx.drawImage(img,srcX,srcY,srcW,srcH,-w/2,-h,w,h);
   ctx.restore();
   return true;
@@ -392,7 +400,7 @@ function update(dt){
   var h=heroStats();state.maxHp=h.maxHp;
   if(state.heroHp>state.maxHp)state.heroHp=state.maxHp;
   heroHpShown += (state.heroHp - heroHpShown)*Math.min(1,dt*8);
-  hero.y=H*0.76;
+  hero.y=H*GROUND_Y_FRAC;
   if(hero.x<80)hero.x=80;
   if(hero.hitFlash>0)hero.hitFlash-=dt;
   if(hero.parryFlash>0)hero.parryFlash-=dt;
@@ -535,23 +543,29 @@ function drawBg(){
     var dw=iw*scale, dh=ih*scale;
     var dx=(W-dw)/2, dy=(H-dh)/2;
     ctx.drawImage(bgImg,dx,dy,dw,dh);
-    ctx.fillStyle='rgba(8,10,14,0.30)';
-    ctx.fillRect(0,0,W,H);
-    var hor=H*0.72;
-    ctx.fillStyle='rgba(0,0,0,0.28)';
-    ctx.fillRect(0,hor+30,W,H-(hor+30));
-    ctx.strokeStyle=l.accent;ctx.globalAlpha=0.25;ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(0,hor+30);ctx.lineTo(W,hor+30);ctx.stroke();
-    ctx.globalAlpha=1;
+
+    // лёгкое затемнение по краям (виньетка), чтобы персонажи читались
+    var vig=ctx.createRadialGradient(W/2,H*GROUND_Y_FRAC,W*0.25,W/2,H*GROUND_Y_FRAC,W*0.9);
+    vig.addColorStop(0,'rgba(0,0,0,0)');
+    vig.addColorStop(1,'rgba(0,0,0,0.35)');
+    ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+
+    // лёгкая тень-полоса на уровне дорожки, без перекрытия фона
+    var gy=H*GROUND_Y_FRAC;
+    var sh=ctx.createLinearGradient(0,gy-10,0,gy+40);
+    sh.addColorStop(0,'rgba(0,0,0,0)');
+    sh.addColorStop(0.5,'rgba(0,0,0,0.18)');
+    sh.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=sh;ctx.fillRect(0,gy-10,W,50);
     return;
   }
-  // fallback: процедурный фон
+  // fallback
   var g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,l.skyTop);g.addColorStop(0.65,l.skyBot);g.addColorStop(1,l.ground);
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   ctx.fillStyle='rgba(255,230,170,.12)';ctx.beginPath();ctx.arc(W*0.82,H*0.16,30,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='rgba(255,230,170,.25)';ctx.beginPath();ctx.arc(W*0.82,H*0.16,18,0,Math.PI*2);ctx.fill();
-  var hor=H*0.72,off1=(T*8)%W,off2=(T*14)%W;
+  var hor=H*GROUND_Y_FRAC,off1=(T*8)%W,off2=(T*14)%W;
   if(li===0){
     for(var i=-1;i<9;i++){var x=i*W/8-off1*0.2;ctx.fillStyle='rgba(16,38,22,.6)';ctx.beginPath();ctx.moveTo(x,hor-70-(i%3)*22);ctx.lineTo(x-30,hor);ctx.lineTo(x+30,hor);ctx.closePath();ctx.fill();}
     for(var i=-1;i<9;i++){var x=i*W/8-off2*0.4,th=55+(i%3)*20;ctx.fillStyle='rgba(14,30,18,.85)';ctx.beginPath();ctx.moveTo(x,hor-th);ctx.lineTo(x-22,hor);ctx.lineTo(x+22,hor);ctx.closePath();ctx.fill();}
@@ -664,8 +678,15 @@ function drawCreature(m){
   var bob=Math.sin(m.walk)*2;
   var atk=Math.max(0,m.atkAnim)*3;
 
+  // мягкая тень под ногами
   ctx.fillStyle='rgba(0,0,0,.4)';
   ctx.beginPath();ctx.ellipse(0,3,sz*0.9,5,0,0,Math.PI*2);ctx.fill();
+  // лёгкая подсветка
+  var grd=ctx.createRadialGradient(0,-sz*1.2,4,0,-sz*1.2,sz*2.2);
+  grd.addColorStop(0,'rgba(255,240,200,0.08)');
+  grd.addColorStop(1,'rgba(255,240,200,0)');
+  ctx.fillStyle=grd;
+  ctx.beginPath();ctx.ellipse(0,-sz*1.2,sz*2.2,sz*2.0,0,0,Math.PI*2);ctx.fill();
 
   ctx.strokeStyle=bodyColor;ctx.lineWidth=sz*0.3;ctx.lineCap='round';
   var legSwing=Math.sin(m.walk)*5;
@@ -882,7 +903,7 @@ function load(){
 }
 var last=performance.now(),saveTimer=0;
 function loop(now){var dt=Math.min((now-last)/1000,0.1);last=now;update(dt);render();saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save();}requestAnimationFrame(loop);}
-resize();hero.x=80;hero.y=H*0.76;load();updateUI();requestAnimationFrame(loop);
+resize();hero.x=80;hero.y=H*GROUND_Y_FRAC;load();updateUI();requestAnimationFrame(loop);
 })();
 </script>
 </body>
