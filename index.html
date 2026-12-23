@@ -623,11 +623,3 @@ var last=performance.now(),saveTimer=0;
 function loop(now){var dt=Math.min((now-last)/1000,0.1);last=now;update(dt);render();saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save();}requestAnimationFrame(loop);}
 resize();hero.x=80;load();updateUI();requestAnimationFrame(loop);
 })();
-
-
-
-*(Также в этой версии аккуратно восстановлены все HTML-теги интерфейса и ссылка на Telegram WebApp SDK, которые потерялись при прошлой вставке).*
-
-<FollowUp>
-Проверь, всё ли корректно скопировалось и запустилось в игре — если нужно **подкрутить тайминг `hurtCd`** или добавить **новую игровую механику**, напиши.
-</FollowUp>
