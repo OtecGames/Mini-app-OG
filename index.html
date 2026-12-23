@@ -197,6 +197,42 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 'use strict';
 
 var tg=(window.Telegram&&window.Telegram.WebApp)?window.Telegram.WebApp:null;
+var SUPABASE_URL = 'https://cllovgcgzimhoieoniid.supabase.co';
+var SUPABASE_ANON_KEY = 'sb_publishable_tI28SGMrt8Kr7Kfg0Y0Dpw_Th5nnVho';
+var tgInitData = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp.initData : '';
+
+async function apiLoad() {
+  try {
+    var r = await fetch(SUPABASE_URL + '/functions/v1/game-api', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ initData: tgInitData, action: 'load' })
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) {
+    console.warn('apiLoad failed', e);
+    return null;
+  }
+}
+
+async function apiSave(st) {
+  try {
+    await fetch(SUPABASE_URL + '/functions/v1/game-api', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ initData: tgInitData, action: 'save', state: st })
+    });
+  } catch (e) {
+    console.warn('apiSave failed', e);
+  }
+}  
 if(tg){try{tg.ready();tg.expand();}catch(e){}}
 
 var BASE_DMG=5,BASE_HP=100,HP_STEP=25,PARRY_STEP=0.012,PARRY_MAX=0.35;
@@ -1530,22 +1566,59 @@ function shopSection(title,kind,list,desc){
   else{html+='<div class="item"><div class="item-icon">'+ITEM_ICONS.empty+'</div><div><div class="t">Максимум</div><div class="d">Все предметы этого типа уже куплены</div></div></div>';}
   return html;
 }
-function save(){try{var d=JSON.stringify(state);if(tg&&tg.CloudStorage)tg.CloudStorage.setItem(SAVE_KEY,d);localStorage.setItem(SAVE_KEY,d)}catch(e){}}
-function load(){
-  try{var r=localStorage.getItem(SAVE_KEY);if(r)Object.assign(state,JSON.parse(r));}catch(e){}
-  try{
-    var old=localStorage.getItem('otecgames_strannik_v30');
-    if(old){var o=JSON.parse(old);if(o.agiLvl&&!state.parryLvl)state.parryLvl=o.agiLvl;if(o.gold&&!state.gold)state.gold=o.gold;}
-  }catch(e){}
-  if(!state.parryLvl)state.parryLvl=1;
-  if(!state.berserkLvl)state.berserkLvl=1;
-  if(!state.tankLvl)state.tankLvl=1;
-  if(!state.level)state.level=1;
-  if(!state.xp)state.xp=0;
-  if(!state.xpNext||state.xpNext<xpNeedForLevel(state.level))state.xpNext=xpNeedForLevel(state.level);
-  if(state.activeAbility===undefined)state.activeAbility=null;
-  if(tg&&tg.CloudStorage){try{tg.CloudStorage.getItem(SAVE_KEY,function(err,val){if(!err&&val){try{Object.assign(state,JSON.parse(val));updateUI();}catch(e){}}});}catch(e){}}
+function save(){
+  apiSave({
+    gold: state.gold,
+    wave: state.wave,
+    dmgLvl: state.dmgLvl,
+    hpLvl: state.hpLvl,
+    parryLvl: state.parryLvl,
+    weaponLvl: state.weaponLvl,
+    helmetLvl: state.helmetLvl,
+    chestLvl: state.chestLvl,
+    shieldLvl: state.shieldLvl,
+    legsLvl: state.legsLvl,
+    bootsLvl: state.bootsLvl,
+    level: state.level,
+    xp: state.xp,
+    berserkLvl: state.berserkLvl,
+    tankLvl: state.tankLvl,
+    activeAbility: state.activeAbility,
+    potions: state.potions,
+    boostUntil: state.boostUntil,
+    lastDaily: state.lastDaily,
+    streak: state.streak
+  });
+}
+async function load(){
+  var data = await apiLoad();
+  if (data && data.telegram_id) {
+    state.gold = data.gold ?? 0;
+    state.wave = data.wave ?? 1;
+    state.dmgLvl = data.dmg_lvl ?? 1;
+    state.hpLvl = data.hp_lvl ?? 1;
+    state.parryLvl = data.parry_lvl ?? 1;
+    state.weaponLvl = data.weapon_lvl ?? 0;
+    state.helmetLvl = data.helmet_lvl ?? 0;
+    state.chestLvl = data.chest_lvl ?? 0;
+    state.shieldLvl = data.shield_lvl ?? 0;
+    state.legsLvl = data.legs_lvl ?? 0;
+    state.bootsLvl = data.boots_lvl ?? 0;
+    state.level = data.level ?? 1;
+    state.xp = data.xp ?? 0;
+    state.berserkLvl = data.berserk_lvl ?? 1;
+    state.tankLvl = data.tank_lvl ?? 1;
+    state.activeAbility = data.active_ability ?? null;
+    state.potions = data.potions ?? 0;
+    state.boostUntil = data.boost_until ?? 0;
+    state.lastDaily = data.last_daily ?? '';
+    state.streak = data.streak ?? 0;
+    state.xpNext = xpNeedForLevel(state.level);
+    state.maxHp = heroStats().maxHp;
+    state.heroHp = Math.min(state.heroHp || state.maxHp, state.maxHp);
+  }
   updateUI();
+}
 }
 var last=performance.now(),saveTimer=0;
 function loop(now){var dt=Math.min((now-last)/1000,0.1);last=now;update(dt);render();saveTimer+=dt;if(saveTimer>SAVE_INTERVAL){saveTimer=0;save();}requestAnimationFrame(loop);}
