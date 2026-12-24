@@ -23,6 +23,21 @@ html,body{height:100%;overflow:hidden;background:#0a0a0e;font-family:'Cinzel',Ge
 #btnLeaderboardTop:active{transform:translateY(1px);background:linear-gradient(180deg,#1a1f26,#0e1116)}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0a0a0e}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#loadingScreen{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at center,rgba(49,59,70,.38),transparent 58%),#090b0f;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
+#loadingScreen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loading-panel{width:min(360px,100%);text-align:center;animation:loading-rise .65s ease-out both}
+.loading-sigil{width:66px;height:66px;margin:0 auto 22px;display:grid;place-items:center;border:1px solid #687786;border-radius:50%;color:#e2c77f;font-size:30px;text-shadow:0 0 16px rgba(240,207,112,.7);box-shadow:0 0 28px rgba(180,198,215,.12),inset 0 0 16px rgba(180,198,215,.08);animation:loading-glow 2.4s ease-in-out infinite}
+.loading-title{color:#e2e8ee;font-family:'Cinzel Decorative','Cinzel',Georgia,serif;font-size:clamp(24px,8vw,34px);font-weight:700;letter-spacing:3px;text-shadow:0 2px 8px #000}
+.loading-subtitle{margin-top:8px;color:#8f9ba8;font-size:11px;font-style:italic;letter-spacing:1px}
+.loading-track{position:relative;height:3px;margin:30px 12px 12px;overflow:hidden;background:#20262d}
+.loading-track span{position:absolute;inset:0 auto 0 -45%;width:45%;background:linear-gradient(90deg,transparent,#e2c77f,#d5e0eb,transparent);animation:loading-progress 1.5s ease-in-out infinite}
+.loading-caption{color:#aab5c0;font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+.loading-dots{display:inline-block;width:18px;text-align:left;animation:loading-dots 1.2s steps(4,end) infinite}
+@keyframes loading-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes loading-glow{50%{box-shadow:0 0 36px rgba(226,199,127,.23),inset 0 0 20px rgba(226,199,127,.12);transform:scale(1.04)}}
+@keyframes loading-progress{to{transform:translateX(322%)}}
+@keyframes loading-dots{from{width:0}to{width:18px}}
+@media (prefers-reduced-motion:reduce){.loading-panel,.loading-sigil,.loading-track span,.loading-dots{animation:none}.loading-track span{left:0;width:100%}}
 #bottombar{display:flex;gap:6px;padding:10px 8px 12px;background:linear-gradient(180deg,#14171c,#0a0c0f);border-top:2px solid #3a4048;box-shadow:0 -3px 12px rgba(0,0,0,.7),inset 0 1px 0 rgba(210,225,240,.08)}
 .navbtn{flex:1;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#b8c4d0;background:linear-gradient(180deg,#242a32 0%,#12151a 100%);border:1px solid #3a424c;border-radius:4px;box-shadow:inset 0 1px 0 rgba(210,225,240,.10),inset 0 -2px 4px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.5);cursor:pointer;position:relative;overflow:hidden;min-height:66px}
 .navbtn::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#b8c8d8,transparent);opacity:0;transition:opacity .15s}
@@ -196,6 +211,15 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
     <div class="lbl">Х-ки</div>
   </div>
 </div>
+</div>
+<div id="loadingScreen" role="status" aria-live="polite">
+  <div class="loading-panel">
+    <div class="loading-sigil" aria-hidden="true">✦</div>
+    <div class="loading-title">Странник</div>
+    <div class="loading-subtitle">Пробуждение в тёмном лесу</div>
+    <div class="loading-track" aria-hidden="true"><span></span></div>
+    <div class="loading-caption">Загрузка мира<span class="loading-dots" aria-hidden="true">...</span></div>
+  </div>
 </div>
 <div id="menu"><div id="menuPanel">
 <div id="menuHeader"><div id="menuTitle">Меню</div><div id="menuClose">×</div></div>
@@ -1513,6 +1537,18 @@ async function load(){
 }
 
 var last=performance.now(),saveTimer=0;
+var loadingStartedAt=performance.now(),loadingOverlay=document.getElementById('loadingScreen');
+var loadingHideScheduled=false,loadingFallback;
+function hideLoadingScreen(){
+  if(loadingHideScheduled)return;
+  loadingHideScheduled=true;
+  window.clearTimeout(loadingFallback);
+  var delay=Math.max(0,900-(performance.now()-loadingStartedAt));
+  window.setTimeout(function(){
+    loadingOverlay.classList.add('is-hidden');
+    loadingOverlay.setAttribute('aria-hidden','true');
+  },delay);
+}
 function loop(now){
   var dt=Math.min((now-last)/1000,0.1);last=now;
   try{ update(dt); render(); }catch(e){ console.error('loop error', e); }
@@ -1521,7 +1557,9 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 
-resize();hero.x=80;hero.y=H*GROUND_Y_FRAC;updateUI();requestAnimationFrame(loop);load();
+resize();hero.x=80;hero.y=H*GROUND_Y_FRAC;updateUI();requestAnimationFrame(loop);
+loadingFallback=window.setTimeout(hideLoadingScreen,6000);
+load().then(hideLoadingScreen,function(e){console.error('load error',e);hideLoadingScreen();});
 })();
 </script>
 </body>
