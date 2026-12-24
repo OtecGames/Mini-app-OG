@@ -235,7 +235,35 @@ async function apiSave(st) {
   } catch (e) { console.warn('apiSave failed', e); }
 }
 /* ===== /SUPABASE ===== */
+/* ===== ERROR REPORTING ===== */
+async function logError(message, stack, context) {
+  try {
+    await fetch(SUPABASE_URL + '/functions/v1/game-api', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        initData: tgInitData,
+        action: 'log_error',
+        message: String(message || 'unknown'),
+        stack: stack ? String(stack).slice(0, 2000) : null,
+        context: context || null
+      })
+    });
+  } catch (e) {
+    console.warn('logError failed', e);
+  }
+}
 
+window.addEventListener('error', function(ev){
+  logError(ev.message, ev.error && ev.error.stack ? ev.error.stack : '', { file: ev.filename, line: ev.lineno, col: ev.colno });
+});
+
+window.addEventListener('unhandledrejection', function(ev){
+  var r = ev.reason || {};
+  logError(r.message || String(r), r.stack || '', { type: 'unhandledrejection' });
+});
+/* ===== /ERROR REPORTING ===== */
+  
 var BASE_DMG=5,BASE_HP=100,HP_STEP=25,PARRY_STEP=0.012,PARRY_MAX=0.35;
 var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=20;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
