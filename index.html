@@ -445,9 +445,10 @@ window.addEventListener('resize',resize);setTimeout(resize,100);setTimeout(resiz
 
 var hero={x:80,y:0,atkTimer:0,swing:0,swingTimer:0,hitFlash:0,parryFlash:0,
   hurtCooldown:0,walk:0,moving:false,running:false,
-  anim:'idle',animT:0,animLocked:false,dying:false,deathTimer:0};
+  anim:'walk',animT:0,animLocked:false,dying:false,deathTimer:0};
 var monsters=[],goldP=[],texts=[],groupSpawned=false,particles=[];
 var combatStarted=false;
+var gameLoaded=false;
 var waveTransition=false,waveFade=0,heroHpShown=BASE_HP,T=0;
 
 var bossBanner=0;
@@ -726,7 +727,7 @@ function update(dt){
     if(hero.anim!==locomotionAnim){hero.anim=locomotionAnim;hero.animT=0;}
   }
 
-  if(!groupSpawned&&monsters.length===0&&!waveTransition)spawnGroup();
+  if(!groupSpawned&&monsters.length===0&&!waveTransition&&gameLoaded)spawnGroup();
 
   var alive=monsters.filter(function(m){return!m.dead});
   var nearest=null;
@@ -743,7 +744,7 @@ function update(dt){
         m.atkTimer=1.0;m.atkAnim=0.35;
         var rnd=Math.random();
         if(rnd<h.parry){
-          texts.push({x:hero.x,y:hero.y-60,text:'Парирование',life:0.6,color:'#c8d8e8'});
+          texts.push({x:hero.x,y:hero.y-60,text:'Парирование',life:1.5,color:'#c8d8e8'});
           hero.parryFlash=0.2;
           hero.hitFlash=HIT_FLASH_DUR;
           spawnParticles(hero.x+24,hero.y-30,'#c8d8e8',8);
@@ -752,11 +753,12 @@ function update(dt){
           var dr=abilityActive('tank')?tankDR():0;
           var finalDmg=Math.max(1, Math.round(rawDmg*(1-Math.min(0.8,dr))));
           state.heroHp-=finalDmg;hero.hitFlash=HIT_FLASH_DUR;
-          texts.push({x:hero.x,y:hero.y-60,text:'-'+finalDmg,life:0.6,color:'#ff5555'});
+          texts.push({x:hero.x,y:hero.y-60,text:'-'+finalDmg,life:1.5,color:'#ff5555'});
           spawnParticles(hero.x,hero.y-30,'#ff5555',8);
           if(hero.hurtCooldown<=0 && hero.anim!=='attack'){
             hero.anim='hurt';hero.animT=0;hero.animLocked=true;hero.hurtCooldown=HURT_COOLDOWN;
           }
+        }
         if(state.heroHp<=0 && !hero.dying){
           state.heroHp=0;hero.dying=true;hero.deathTimer=0;hero.anim='die';hero.animT=0;hero.animLocked=true;
           texts.push({x:W*0.3,y:H*0.5,text:'Герой пал!',life:1.2,color:'#ff4444'});
@@ -764,7 +766,7 @@ function update(dt){
         }
       }
     }
-      }else{
+        }else{
       m.x-=m.speed*dt;m.walk+=dt*(m.speed*0.06);
       if(m.x<hero.x+stopD)m.x=hero.x+stopD;
     }
@@ -791,7 +793,7 @@ function update(dt){
       hero.atkTimer = 2/(h.atkSpeed*spdMult);
       hero.anim='attack';hero.animT=0;hero.animLocked=true;
       hero.swingTimer=0.18;
-      texts.push({x:target.x,y:target.y-30,text:'-'+dmg+(boosted?' ⚡':''),life:0.6,color:boosted?'#ffd35c':'#ff6b6b'});
+      texts.push({x:target.x,y:target.y-30,text:'-'+dmg+(boosted?' ⚡':''),life:1.5,color:boosted?'#ffd35c':'#ff6b6b'});
       spawnParticles(target.x,target.y-20,'#ffcc66',5);
       if(target.hp<=0){
         target.dead=true;target.dying=0;state.kills++;
@@ -803,7 +805,7 @@ function update(dt){
         goldFlash.style.transition='none';goldFlash.style.transform='scale(1.15)';
         setTimeout(function(){goldFlash.style.transition='transform .25s';goldFlash.style.transform='scale(1)';},10);
         for(var k=0;k<(target.isBoss?10:3);k++)goldP.push({x:target.x,y:target.y,tx:40,ty:-topbarH*0.5,t:0,dur:0.7+Math.random()*0.2});
-        texts.push({x:target.x,y:target.y-50,text:'+'+g,life:0.9,color:'#ffd35c'});
+        texts.push({x:target.x,y:target.y-50,text:'+'+g,life:1.5,color:'#ffd35c'});
         if(target.isBoss){bossRef=null;bossBar=null;}
       }
     }
@@ -1502,6 +1504,7 @@ async function load(){
   if(state.activeAbility===undefined)state.activeAbility=null;
   if(!state.maxHp)state.maxHp=heroStats().maxHp;
   if(!state.heroHp||state.heroHp>state.maxHp)state.heroHp=state.maxHp;
+  gameLoaded=true;
   updateUI();
 }
 
