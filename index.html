@@ -757,7 +757,6 @@ function update(dt){
           if(hero.hurtCooldown<=0 && hero.anim!=='attack'){
             hero.anim='hurt';hero.animT=0;hero.animLocked=true;hero.hurtCooldown=HURT_COOLDOWN;
           }
-        }
         if(state.heroHp<=0 && !hero.dying){
           state.heroHp=0;hero.dying=true;hero.deathTimer=0;hero.anim='die';hero.animT=0;hero.animLocked=true;
           texts.push({x:W*0.3,y:H*0.5,text:'Герой пал!',life:1.2,color:'#ff4444'});
