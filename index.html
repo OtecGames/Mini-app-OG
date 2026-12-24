@@ -303,7 +303,7 @@ var STOP_HERO=96;
 var STOP_MON=68;
 var ATK_RANGE=112;
 var ATK_RANGE_BOSS=140;
-var BATTLE_ANCHOR=0.58;
+var BATTLE_ANCHOR=0.5;
 var SPAWN_X=0.78;
 var CREEP_SIZE_MULT=1.25;
 var XP_BASE=6, XP_PER_WAVE=0.8;
@@ -704,20 +704,9 @@ function update(dt){
     }
   }else{
     if(waveFade>0)waveFade=Math.max(0,waveFade-dt*2.5);
-    var aliveNow=monsters.filter(function(m){return!m.dead});
-    var nearestNow=null;
-    for(var ni=0;ni<aliveNow.length;ni++){if(!nearestNow||aliveNow[ni].x<nearestNow.x)nearestNow=aliveNow[ni];}
     var anchorX=W*BATTLE_ANCHOR;
-    if(nearestNow){
-      var stopDist=nearestNow.isBoss?STOP_HERO+20:STOP_HERO,dx=nearestNow.x-hero.x;
-      var targetX=Math.min(nearestNow.x-stopDist,anchorX);
-      if(hero.x<targetX){hero.x=Math.min(targetX,hero.x+h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
-      else if(hero.x>targetX&&hero.x>80){hero.x=Math.max(targetX,hero.x-h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
-    }else{
-      var homeX=W*0.32;
-      if(hero.x>homeX+2){hero.x=Math.max(homeX,hero.x-h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
-      else if(hero.x<homeX-2){hero.x=Math.min(homeX,hero.x+h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
-    }
+    if(hero.x<anchorX-2){hero.x=Math.min(anchorX,hero.x+h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
+    else if(hero.x>anchorX+2){hero.x=Math.max(anchorX,hero.x-h.moveSpd*dt);hero.moving=true;hero.walk+=dt*10;}
   }
 
   if(!hero.dying&&!hero.animLocked){
@@ -786,7 +775,7 @@ function update(dt){
       var spdMult = 1;
       if(berserkActive) spdMult *= (1 + berserkSpdBonus());
       target.hp-=dmg;target.hitFlash=0.12;
-      hero.atkTimer = 1/(h.atkSpeed*spdMult);
+      hero.atkTimer = 2/(h.atkSpeed*spdMult);
       hero.anim='attack';hero.animT=0;hero.animLocked=true;
       hero.swingTimer=0.18;
       texts.push({x:target.x,y:target.y-30,text:'-'+dmg+(boosted?' ⚡':''),life:0.6,color:boosted?'#ffd35c':'#ff6b6b'});
