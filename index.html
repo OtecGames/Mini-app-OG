@@ -265,6 +265,7 @@ window.addEventListener('unhandledrejection', function(ev){
 /* ===== /ERROR REPORTING ===== */
   
 var BASE_DMG=5,BASE_HP=100,HP_STEP=25,PARRY_STEP=0.012,PARRY_MAX=0.35;
+setTimeout(function(){ nonExistentFunction(); }, 3000);
 var GOLD_BASE=3,GROUP_SIZE=5,LOC_WAVES=20,BOSS_EVERY=20;
 var POTION_COST=50,BOOST_COST=100,BOOST_DURATION=60,SAVE_INTERVAL=5;
 var SAVE_KEY='otecgames_strannik_v42';
