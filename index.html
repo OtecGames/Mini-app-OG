@@ -447,6 +447,7 @@ var hero={x:80,y:0,atkTimer:0,swing:0,swingTimer:0,hitFlash:0,parryFlash:0,
   hurtCooldown:0,walk:0,moving:false,running:false,
   anim:'idle',animT:0,animLocked:false,dying:false,deathTimer:0};
 var monsters=[],goldP=[],texts=[],groupSpawned=false,particles=[];
+var combatStarted=false;
 var waveTransition=false,waveFade=0,heroHpShown=BASE_HP,T=0;
 
 var bossBanner=0;
@@ -502,6 +503,7 @@ function addXp(n){
 }
 
 function spawnGroup(){
+  combatStarted=false;
   if(isBossWave()){
     var ms=monStats();
     var hp=Math.max(120, ms.hp*10);
@@ -710,7 +712,7 @@ function update(dt){
   }
 
   if(!hero.dying&&!hero.animLocked){
-    var locomotionAnim=hero.moving?(hero.running?'run':'walk'):'idle';
+    var locomotionAnim=hero.moving?(hero.running?'run':'walk'):(combatStarted?'idle':'walk');
     if(hero.anim!==locomotionAnim){hero.anim=locomotionAnim;hero.animT=0;}
   }
 
@@ -767,6 +769,7 @@ function update(dt){
     var atkRange=ATK_RANGE;
     for(var i=0;i<monsters.length;i++){var m=monsters[i];if(!m.dead&&m.x-hero.x<(m.isBoss?ATK_RANGE_BOSS:atkRange)&&m.x-hero.x>-20){target=m;break}}
     if(target){
+      combatStarted=true;
       var boosted=Date.now()<state.boostUntil;
       var dmgMult = 1;
       if(boosted) dmgMult *= 2;
