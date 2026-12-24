@@ -557,24 +557,9 @@ var HERO_SPR={
   scale:0.34
 };
 var HERO_FRAME_FILES={
-  walk:[
-    ['walk-001.png',16,51],['walk-003.png',14,51],['walk-005.png',16,51],
-    ['walk-008.png',18,51],['walk-010.png',24,51],['walk-013.png',40,51],
-    ['walk-015.png',49,52],['walk-018.png',53,52],['walk-020.png',51,52],
-    ['walk-023.png',47,54],['walk-026.png',35,56],['walk-030.png',25,57]
-  ],
-  attack:[
-    ['attack-041.png',14,60],['attack-051.png',4,57],['attack-061.png',20,0],
-    ['attack-071.png',4,0],['attack-081.png',23,0],['attack-091.png',32,0],
-    ['attack-101.png',11,38],['attack-111.png',0,27],['attack-121.png',5,87],
-    ['attack-131.png',0,77],['attack-145.png',0,72]
-  ],
-  run:[
-    ['run-151.png',0,74],['run-154.png',0,68],['run-157.png',0,64],
-    ['run-161.png',0,70],['run-164.png',0,68],['run-168.png',0,75],
-    ['run-171.png',0,64],['run-174.png',0,71],['run-178.png',0,66],
-    ['run-181.png',0,65],['run-185.png',0,75],['run-190.png',0,68]
-  ]
+  walk:[1,3,5,8,10,11,13,15,18,20,23,26,30,41,51,52,53,54,55,56,57,58,59,60],
+  attack:[61,71,81,91,101,111,121],
+  run:[131,145,146,147,148,149,150,151,154,157,161,164,168,171,174,178,181,185,190]
 };
 var HERO_FRAMES={};
 (function(){
@@ -584,13 +569,14 @@ var HERO_FRAMES={};
   HERO_FRAME_FILES.die=[HERO_FRAME_FILES.attack[HERO_FRAME_FILES.attack.length-1]];
   Object.keys(HERO_FRAME_FILES).forEach(function(st){
     HERO_FRAMES[st]=[];
-    HERO_FRAME_FILES[st].forEach(function(frame){
-      var img=imageCache[frame[0]];
+    var sourceState={idle:'walk',hurt:'attack',die:'attack'}[st]||st;
+    HERO_FRAME_FILES[st].forEach(function(number){
+      var filename=sourceState+'-'+('000'+number).slice(-3)+'.png';
+      var img=imageCache[filename];
       if(!img){
         img=new Image();
-        img.frameX=frame[1];img.frameY=frame[2];
-        img.src='sprites/hero-frames/'+frame[0];
-        imageCache[frame[0]]=img;
+        img.src='sprites/hero-frames/'+filename;
+        imageCache[filename]=img;
       }
       HERO_FRAMES[st].push(img);
     });
@@ -640,14 +626,12 @@ function drawHeroAnim(st,x,y,alpha){
 
   var s=HERO_SPR.scale;
   var frameW=HERO_SPR.frameWidth*s,frameH=HERO_SPR.frameHeight*s;
-  var w=img.width*s,h=img.height*s;
-  var drawX=x-frameW/2+img.frameX*s,drawY=y-frameH+img.frameY*s;
 
   drawContactShadow(x,y,70,18,1);
 
   ctx.save();
   ctx.globalAlpha=alpha===undefined?1:alpha;
-  ctx.drawImage(img,drawX,drawY,w,h);
+  ctx.drawImage(img,x-frameW/2,y-frameH,frameW,frameH);
   ctx.restore();
 
   ctx.save();
