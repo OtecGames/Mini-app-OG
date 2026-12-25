@@ -1295,13 +1295,22 @@ function buildEquipTab(){
     var info=map[key];
     document.getElementById('equipInfo').innerHTML=iconHtml(info[1].icon||'empty')+'<div><div class="t">'+info[0]+' — '+info[1].name+'</div><div class="d">'+info[2]+'</div></div>';
   }});
-  setTimeout(function(){
-    var cvs=document.getElementById('equipCanvas');if(!cvs)return;
-    var wrap=document.getElementById('equipWrap'),r=wrap.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
-    cvs.width=Math.floor(r.width*dpr);cvs.height=Math.floor(r.height*dpr);
-    var c=cvs.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);
-    paintKnightPortrait(c,r.width/2,r.height*0.58,Math.min(r.width,r.height)/150);
-  },30);
+setTimeout(function(){
+  var cvs=document.getElementById('equipCanvas');if(!cvs)return;
+  var wrap=document.getElementById('equipWrap'),r=wrap.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  cvs.width=Math.floor(r.width*dpr);cvs.height=Math.floor(r.height*dpr);
+  var c=cvs.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);
+  var img=new Image();
+  img.onload=function(){
+    var iw=img.naturalWidth, ih=img.naturalHeight;
+    var scale=Math.min(r.width/iw, r.height/ih)*0.95;
+    var dw=iw*scale, dh=ih*scale;
+    var dx=(r.width-dw)/2, dy=(r.height-dh)/2;
+    c.drawImage(img, dx, dy, dw, dh);
+  };
+  img.onerror=function(){ console.warn('mid-hero.png not found'); };
+  img.src='sprites/mid-hero.png';
+},30); 
 }
 function renderMenu(){
   if(currentTab==='talents'){
